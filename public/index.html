@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Monitor Shopee</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <h1>Monitor Shopee</h1>
+      <span id="modeBadge" class="badge" hidden></span>
+    </div>
+    <div class="top-actions">
+      <span id="updated" class="muted small"></span>
+      <button id="refreshBtn" class="btn">Muat ulang</button>
+    </div>
+  </header>
+
+  <div id="demoNote" class="note" hidden>
+    Ini <b>data contoh</b>. Untuk data asli, <a href="#laporan">upload laporan Shopee</a> (tanpa API), atau hubungkan toko lewat API di tab <a href="#toko">Toko</a>.
+  </div>
+
+  <nav class="tabs" role="tablist">
+    <a href="#penjualan" role="tab" data-tab="penjualan">Penjualan</a>
+    <a href="#promosi" role="tab" data-tab="promosi">Promosi</a>
+    <a href="#iklan" role="tab" data-tab="iklan">Iklan</a>
+    <a href="#laporan" role="tab" data-tab="laporan">Laporan</a>
+    <a href="#toko" role="tab" data-tab="toko">Toko</a>
+  </nav>
+
+  <section class="filters" id="shopFilter" aria-label="Filter toko"></section>
+
+  <main>
+    <!-- PENJUALAN -->
+    <section id="tab-penjualan" class="tab" hidden>
+      <div id="syncNote" class="note subtle" hidden></div>
+      <div class="kpis" id="salesKpis"></div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Omzet per hari</h2>
+          <div class="seg" id="salesRange">
+            <button data-days="7">7 hari</button>
+            <button data-days="30" class="on">30 hari</button>
+            <button data-days="90">3 bulan</button>
+            <button data-days="180">6 bulan</button>
+            <button data-days="365">1 tahun</button>
+          </div>
+        </div>
+        <div id="salesLegend" class="legend"></div>
+        <div id="salesChart" class="chart"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Rincian per toko</h2></div>
+        <div class="table-wrap"><table id="salesTable"></table></div>
+      </div>
+    </section>
+
+    <!-- PROMOSI -->
+    <section id="tab-promosi" class="tab" hidden>
+      <div class="card-head row-gap">
+        <div class="seg" id="promoStatus">
+          <button data-v="ongoing" class="on">Sedang berjalan</button>
+          <button data-v="upcoming">Akan datang</button>
+          <button data-v="all">Semua</button>
+        </div>
+        <select id="promoType" class="select" aria-label="Jenis promosi"><option value="">Semua jenis</option></select>
+      </div>
+      <div id="promoSummary" class="kpis small-kpis"></div>
+      <div id="promoList"></div>
+    </section>
+
+    <!-- IKLAN -->
+    <section id="tab-iklan" class="tab" hidden>
+      <div class="card-head row-gap">
+        <div class="seg" id="adsPreset">
+          <button data-p="today">Hari ini</button>
+          <button data-p="7" class="on">7 hari</button>
+          <button data-p="14">14 hari</button>
+          <button data-p="30">30 hari</button>
+          <button data-p="mtd">Bulan ini</button>
+          <button data-p="lastmonth">Bulan lalu</button>
+        </div>
+        <div class="daterange">
+          <input type="date" id="adsFrom" aria-label="Dari tanggal" />
+          <span class="muted">–</span>
+          <input type="date" id="adsTo" aria-label="Sampai tanggal" />
+          <button id="adsApply" class="btn">Terapkan</button>
+        </div>
+      </div>
+      <div class="kpis" id="adsKpis"></div>
+      <div class="grid2">
+        <div class="card">
+          <div class="card-head"><h2>Biaya iklan per hari</h2></div>
+          <div id="adsLegend" class="legend"></div>
+          <div id="adsChart" class="chart"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>ROAS per hari (semua toko)</h2></div>
+          <div id="roasChart" class="chart"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Per toko</h2></div>
+        <div class="table-wrap"><table id="adsShopTable"></table></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Per kampanye</h2></div>
+        <div class="table-wrap"><table id="adsCampTable"></table></div>
+      </div>
+      <div id="adsErrors"></div>
+    </section>
+
+    <!-- LAPORAN -->
+    <section id="tab-laporan" class="tab" hidden>
+      <div class="card">
+        <div class="card-head">
+          <h2>Rekap bulanan omset &amp; iklan</h2>
+          <div class="daterange">
+            <label class="muted small" for="repEnd">Sampai</label>
+            <input type="month" id="repEnd" class="input" />
+            <select id="repCount" class="select" aria-label="Jumlah bulan">
+              <option value="1">1 bulan</option>
+              <option value="2">2 bulan</option>
+              <option value="3" selected>3 bulan</option>
+              <option value="6">6 bulan</option>
+              <option value="12">12 bulan</option>
+            </select>
+            <label class="muted small" for="repThreshold">Batas iklan</label>
+            <input type="number" id="repThreshold" class="input num-input" min="1" max="100" value="25" />
+            <span class="muted small">%</span>
+            <button id="repShow" class="btn">Tampilkan</button>
+            <button id="repDownload" class="btn primary">Unduh Excel</button>
+          </div>
+        </div>
+        <div id="repStatus"></div>
+        <div class="table-wrap"><table id="repMonths"></table></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Insight</h2></div>
+        <ul id="repInsights" class="insights"></ul>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Per toko</h2><span class="muted small" id="repShopNote"></span></div>
+        <div class="table-wrap"><table id="repShops"></table></div>
+      </div>
+
+      <div class="card" id="uploadCard">
+        <div class="card-head"><h2>Upload laporan</h2></div>
+        <p class="muted small upload-help">
+          Format yang didukung: <b>Ekspor Pesanan Shopee</b> (Pesanan Saya → Ekspor, .xlsx),
+          <b>Ekspor Iklan Shopee</b> (Iklan Shopee → Unduh), <b>CSV Meta Ads</b> (CPAS), dan
+          <b>tabel rekap</b> berkolom Nama Toko + Bulan + Omset / Pesanan / Biaya Iklan.
+          Data yang periodenya tumpang tindih akan digantikan oleh file yang lebih baru.
+        </p>
+        <div class="upload-row">
+          <label class="small muted" for="upShop">Toko</label>
+          <select id="upShop" class="select"></select>
+          <input id="upNewShop" class="input" placeholder="Nama toko baru" hidden />
+        </div>
+        <label class="drop" id="drop">
+          <input type="file" id="upFiles" accept=".xlsx,.csv" multiple hidden />
+          <b>Pilih file</b> atau tarik ke sini (.xlsx / .csv, bisa banyak sekaligus)
+        </label>
+        <div id="upLog" class="up-log"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>File yang sudah di-upload</h2></div>
+        <div class="table-wrap"><table id="fileTable"></table></div>
+      </div>
+    </section>
+
+    <!-- TOKO -->
+    <section id="tab-toko" class="tab" hidden>
+      <div class="card">
+        <div class="card-head"><h2>Toko terhubung</h2></div>
+        <div class="table-wrap"><table id="shopTable"></table></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Hubungkan toko / subaccount baru</h2></div>
+        <div id="connectBox"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "name": "allinonemarketplace",
+  "version": "1.0.0",
+  "description": "Dashboard monitor semua toko/subaccount Shopee: penjualan, promosi, iklan",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "demo": "DEMO=true node server.js"
+  },
+  "engines": { "node": ">=20" }
+}
