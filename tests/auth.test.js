@@ -35,7 +35,7 @@ test("login protects dashboard, reports and writes; logout revokes the local ses
   const post = (url, body, options) => request(url, { method: "POST", body: JSON.stringify(body), ...options });
   assert.equal((await request("/")).status, 302);
   assert.equal((await request("/index.html")).status, 302);
-  for (const endpoint of ["/api/status", "/api/sales", "/api/report", "/api/report.xlsx", "/api/imports", "/api/affiliates", "/api/affiliates/export"]) assert.equal((await request(endpoint)).status, 401);
+  for (const endpoint of ["/api/status", "/api/sales", "/api/report", "/api/report.xlsx", "/api/imports", "/api/affiliates", "/api/affiliates/export", "/api/ads/review"]) assert.equal((await request(endpoint)).status, 401);
   assert.equal((await request("/login")).status, 200);
   assert.equal((await (await request("/api/session")).json()).needsSetup, true);
   assert.equal((await post("/api/setup", { email: "admin@example.test", password: "short", confirmPassword: "short" })).status, 400);

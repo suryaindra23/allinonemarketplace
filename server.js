@@ -13,9 +13,12 @@ import { buildReport, reportXlsx } from "./lib/report.js";
 import { addDays, today } from "./lib/time.js";
 import { createAuth } from "./lib/auth.js";
 import { createAffiliateStore } from "./lib/affiliates.js";
+import { createAdsReviewService } from "./lib/ads-review.js";
 
 const auth = createAuth(config.auth);
 const affiliates = createAffiliateStore({ file: path.join(config.dataDir, "affiliates", "workspace.json"), getShops: () => allShops().shops, today, writable: !config.serverless });
+const adsReview = createAdsReviewService({ file: path.join(config.dataDir, "ads-review", "workspace.json"), getShops: () => allShops().shops,
+  getDaily: (shop, from, to) => shopDaily(shop, from, to, { wantSales: false }), today, addDays, writable: !config.serverless });
 
 const PUBLIC = path.join(ROOT, "public");
 const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml" };
@@ -50,6 +53,10 @@ function reportParams(q) {
 }
 
 const routes = {
+  "GET /api/ads/review": async (q) => adsReview.list(q.get("shopId")),
+  "POST /api/ads/review/settings": async (_q, body) => adsReview.configure(body),
+  "POST /api/ads/review/run": async (_q, body) => ({ report: await adsReview.run(body.shopId) }),
+  "POST /api/ads/review/decision": async (_q, body, session) => adsReview.decide(body, session.email),
   "GET /api/affiliates": async (q) => affiliates.list(q.get("shopId")),
   "POST /api/affiliates/candidates": async (_q, body) => affiliates.add(body),
   "POST /api/affiliates/settings": async (_q, body) => affiliates.configure(body),
@@ -308,4 +315,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     console.log(`Dashboard Shopee: http://localhost:${server.address().port}`);
     console.log(demo ? "Mode DEMO (belum ada toko dari API maupun laporan upload)" : `${shops.length} toko`);
   });
+  if (!config.serverless) {
+    const timer = setInterval(() => adsReview.runDue().catch((error) => console.error("Evaluasi iklan:", error.message)), 60_000);
+    timer.unref();
+    adsReview.runDue().catch((error) => console.error("Evaluasi iklan:", error.message));
+  }
 }

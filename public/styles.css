@@ -351,6 +351,21 @@ dialog .control-label { display: flex; margin-top: 20px; }
 #affiliateMessage[data-error="true"] { color: var(--down); }
 .pagination { display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
 #affiliateQueueTable td:first-child, #affiliateCandidateTable td:first-child { font-weight: 600; }
+.review-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; padding-top: 20px; }
+.review-form > label { display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
+.review-form .review-checkbox { grid-column: 1 / -1; flex-direction: row; align-items: center; }
+.review-checkbox input { width: 20px; height: 20px; flex-shrink: 0; accent-color: var(--accent); }
+.review-form .input, .review-form .select { width: 100%; min-width: 0; }
+.review-actions { grid-column: 1 / -1; display: flex; gap: 10px; flex-wrap: wrap; }
+.review-message { min-height: 24px; color: var(--ink-2); font-size: 14px; }
+.review-message[data-error="true"] { color: var(--down); }
+.review-proposal-title { margin: 28px 0 8px; font-size: 16px; }
+#adsReviewSettingsBox > summary { min-height: 44px; font-size: 14px; font-weight: 600; }
+#adsReviewShop { max-width: 100%; }
+#adsReviewPanel > .card-head > label { min-width: 0; max-width: 100%; }
+#adsReviewChecks td { white-space: normal; min-width: 170px; text-align: left; vertical-align: top; }
+#adsReviewProposals td:last-child { white-space: normal; min-width: 220px; }
+@media (max-width: 760px) { .review-form { grid-template-columns: 1fr; } }
 @media (max-width: 760px) { #affiliateSummary { grid-template-columns: repeat(2, minmax(0, 1fr)); } .affiliate-forms input { max-width: 100%; min-width: 0; } }
 .daterange:has(.control-label) { align-items: flex-end; }
 .status, .src { font-size: 12px; }

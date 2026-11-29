@@ -93,3 +93,13 @@ Pratinjau Vercel memakai data contoh, menampilkan keterangan penyimpanan belum d
 - Resilience PASS: lebar dokumen 320 sama dengan viewport pada tema terang dan gelap; form input dan fokus terlihat; log browser pada pengujian modul tidak mengandung error runtime.
 - Integritas antrean PASS: pengujian otomatis membuktikan batas 1.000 berlaku terpisah untuk dua toko, bertahan saat store dibuat ulang, dan hanya kandidat yang belum pernah masuk antrean dipilih pada hari berikutnya. Input invalid tidak ditulis, snapshot komisi tetap, dan ekspor melindungi sel teks dari formula CSV.
 - Batas kemampuan: pengiriman otomatis dan penjadwalan belum diimplementasikan karena endpoint/izin AMS belum terverifikasi. Ini tidak dianggap hasil pengujian pengiriman. Tidak ada undangan yang dikirim ke affiliate.
+
+## Tindak lanjut evaluasi iklan
+
+- Hard gate PASS untuk evaluasi dan pencatatan persetujuan: metrik bersumber dari data, estimasi/missing/API error menahan rencana, target 9× dan tanpa batas berasal dari pengguna, keputusan tidak dilabeli sebagai eksekusi.
+- Purpose gate PASS: komponen menggunakan token warna dan huruf yang telah diperiksa, tanpa aset baru. Form aturan dilipat agar grafik tetap dapat dipindai.
+- Liveliness PASS: tetap ENERGY 1 / RHYTHM 2 / MOTION 1, dengan hierarki aturan, temuan dan rencana perubahan di dalam pekerjaan Iklan.
+- Craftsmanship PASS: simpan aturan tanpa batas, evaluasi sekarang, aktif/nonaktif jadwal, hasil data tidak lengkap, dan perubahan toko diuji melalui UI; persetujuan dan penolakan diuji dengan dua kampanye QA pada data sementara terpisah.
+- Resilience PASS: formulir dan tabel diperiksa pada kedua tema di lebar CSS 320 piksel tanpa overflow; focus field terlihat; log runtime modul kosong.
+- Integritas PASS: tes membuktikan kanal Meta tidak masuk metrik evaluasi, jadwal tidak berjalan berulang sebelum satu jam, periode kampanye berhenti kemarin, data estimasi/missing menahan rekomendasi, impor tidak menghasilkan rencana kampanye, keputusan duplikat dan kedaluwarsa ditolak, serta keputusan selalu applied=false.
+- Batas hasil: tidak ada perubahan bid, anggaran atau status kampanye yang dikirim ke Shopee. Penjadwal memerlukan server lokal berjalan; penjadwal Vercel dan penyimpanan aturan online belum aktif.

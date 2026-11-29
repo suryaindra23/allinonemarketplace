@@ -90,6 +90,20 @@ CSV unduhan berisi antrean internal, **bukan format impor AMS yang telah diverif
 
 Data lokal disimpan di `data/affiliates/workspace.json` dengan izin file 0600, dan dikecualikan dari Git. Pada Vercel, perubahan data dinonaktifkan sampai tersedia penyimpanan permanen. Toko contoh tidak dapat dipakai untuk menyimpan kandidat.
 
+## Evaluasi iklan dan persetujuan rencana
+
+Di tab **Iklan → Evaluasi dan rencana perbaikan**, pilih toko dan buka **Atur evaluasi toko**. Target awal mengikuti permintaan pengguna: ROAS 9×, tanpa peringatan batas biaya harian dan minimum biaya 0. Periode awal 7 hari penuh sebelum hari ini, dapat diubah menjadi 14 atau 30 hari. Batas peringatan biaya tidak mengubah atau membatasi anggaran kampanye Shopee.
+
+Aktifkan checkbox evaluasi otomatis dan simpan aturan. Selama server lokal berjalan, penjadwal memeriksa pekerjaan setiap menit dan mengevaluasi toko yang aktif paling sering sekali setiap 60 menit. Saat server dimulai ulang, toko yang sudah waktunya dievaluasi akan diproses kembali. **Evaluasi sekarang** dapat dipakai tanpa menunggu jadwal.
+
+Evaluator menggunakan kanal Shopee Ads, bukan jumlah gabungan dengan Meta Ads. Data biaya dan omzet harus lengkap pada semua hari evaluasi. Laporan berperiode yang dibagi rata, metrik yang hilang, atau error performa API menahan evaluasi ROAS dan persiapan perubahan. Hari ini dibaca terpisah hanya jika peringatan biaya harian dikonfigurasi, sehingga data kampanye hari ini tidak tercampur dalam periode hari penuh.
+
+Rencana jeda kampanye disiapkan hanya untuk kampanye API dengan status ongoing, biaya positif yang memenuhi minimum konfigurasi, dan ROAS di bawah target. Data kampanye dari file impor tidak dipakai untuk membuat rencana perubahan. Rencana bukan jaminan peningkatan performa; usia kampanye, atribusi dan kebutuhan bisnis tetap harus diperiksa sebelum keputusan.
+
+Tombol Setujui rencana atau Tolak mencatat keputusan, waktu dan akun peninjau. Keputusan hanya dapat dicatat sekali untuk snapshot yang masih berusia kurang dari satu jam dan aturannya belum berubah. Mengubah aturan membuang hasil evaluasi aktif sehingga diperlukan evaluasi ulang. **Persetujuan belum menerapkan perubahan ke Shopee**; implementasi perubahan kampanye melalui API belum terverifikasi, jadi penerapannya masih manual di Seller Centre.
+
+Aturan, snapshot dan keputusan disimpan di `data/ads-review/workspace.json`, diabaikan Git, dengan izin file 0600. Vercel belum menyimpan aturan atau menjalankan evaluasi terjadwal sampai database dan worker/cron produksi disiapkan.
+
 Selama kredensial Shopee belum diisi, dashboard berjalan dalam **mode DEMO** dengan data contoh.
 
 ## Menghubungkan toko asli

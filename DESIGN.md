@@ -26,3 +26,5 @@ Dials: ENERGY 1 / RHYTHM 2 / MOTION 1.
 - Affiliate AMS memakai pilihan satu toko agar rencana komisi dan target harian tidak tercampur antar toko.
 - Status antrean affiliate menyatakan belum dikirim; kemampuan pengiriman otomatis tidak ditampilkan sebagai aktif sebelum API undangan tersedia.
 - Tabel kandidat dan antrean memakai halaman 25 baris supaya daftar ribuan kandidat tetap mudah dipindai.
+- Evaluasi iklan berada pada tab Iklan, dengan aturan per toko, temuan dan rencana persetujuan dipisahkan agar rencana tidak terbaca sebagai perubahan yang sudah dijalankan.
+- ROAS 9 dan ketiadaan batas biaya berasal dari jawaban pengguna; bidang peringatan biaya tetap kosong dan minimum evaluasi 0.

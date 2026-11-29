@@ -1,4 +1,5 @@
 import { createAffiliatePanel } from "./affiliate.js";
+import { createAdsReviewPanel } from "./ads-review.js";
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -90,6 +91,7 @@ const state = {
   adsTo: null,
 };
 const affiliatePanel = createAffiliatePanel({ api });
+const adsReviewPanel = createAdsReviewPanel({ api });
 
 // Warna mengikuti toko (urutan tetap di daftar toko), bukan peringkat.
 // Lebih dari 8 toko: 7 pertama berwarna, sisanya digabung "Lainnya".
@@ -1001,7 +1003,10 @@ async function renderCurrent(filterOnly = false) {
   try {
     if (tab === "penjualan") state.sales && filterOnly ? renderSales() : await loadSales();
     if (tab === "promosi") state.promo ? renderPromo() : await loadPromo();
-    if (tab === "iklan") state.ads ? renderAds() : await loadAds();
+    if (tab === "iklan") {
+      state.ads ? renderAds() : await loadAds();
+      await adsReviewPanel.load();
+    }
     if (tab === "laporan") {
       if (!state.imports) loadImports().catch(showError);
       if (state.report && state.reportKey === reportQuery()) renderReport();

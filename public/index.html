@@ -107,6 +107,29 @@
         </div>
       </div>
       <div class="kpis" id="adsKpis"></div>
+      <section class="card" id="adsReviewPanel" aria-labelledby="adsReviewTitle">
+        <div class="card-head"><div><h2 id="adsReviewTitle">Evaluasi dan rencana perbaikan</h2><p class="section-description">Target awal ROAS 9×, tanpa batas biaya. Rencana perlu ditinjau dan disetujui; belum diterapkan otomatis ke Shopee.</p></div><a href="https://seller.shopee.co.id" target="_blank" rel="noopener noreferrer">Buka Seller Centre</a></div>
+        <div class="card-head"><label class="control-label">Toko untuk aturan<select id="adsReviewShop" class="select"></select></label><span class="muted small" id="adsReviewStatus"></span></div>
+        <p id="adsReviewMessage" class="review-message" role="status" aria-live="polite"></p>
+        <p id="adsReviewEmpty" class="muted" hidden>Tambahkan toko dari laporan atau API sebelum menyimpan aturan. Data contoh tidak digunakan untuk menyiapkan perubahan kampanye.</p>
+        <div id="adsReviewWorkspace" hidden>
+          <details id="adsReviewSettingsBox"><summary>Atur evaluasi toko</summary>
+            <form id="adsReviewSettings" class="review-form">
+              <label>Target ROAS<input class="input" name="targetRoas" type="number" min="0.01" max="1000" step="0.01" value="9" required /></label>
+              <label>Periode evaluasi<select class="select" name="days"><option value="7">7 hari penuh</option><option value="14">14 hari penuh</option><option value="30">30 hari penuh</option></select></label>
+              <label>Peringatan biaya harian (Rp)<input class="input" name="dailyBudget" type="number" min="1" step="1" placeholder="Tanpa batas" /><span class="field-help">Kosong berarti tanpa batas. Ini peringatan, bukan pengaturan anggaran Shopee.</span></label>
+              <label>Minimum biaya per kampanye (Rp)<input class="input" name="minSpend" type="number" min="0" step="1" value="0" /><span class="field-help">0 berarti tanpa minimum biaya.</span></label>
+              <label class="review-checkbox"><input type="checkbox" name="enabled" /> Evaluasi otomatis setiap 60 menit selama server lokal berjalan</label>
+              <div class="review-actions"><button class="btn primary" type="submit">Simpan aturan</button><button class="btn" type="button" id="adsReviewRun">Evaluasi sekarang</button></div>
+            </form>
+          </details>
+          <p id="adsReviewSnapshot" class="muted small"></p>
+          <div class="table-wrap" tabindex="0" role="region" aria-label="Hasil evaluasi iklan, dapat digeser ke samping"><table id="adsReviewChecks"></table></div>
+          <h3 class="review-proposal-title">Rencana perubahan kampanye</h3>
+          <p class="muted small">Rencana jeda disiapkan hanya dari data kampanye API dan hari evaluasi yang lengkap. Periksa usia kampanye, atribusi dan kebutuhan bisnis sebelum menyetujui. Persetujuan dicatat, tetapi perubahan tetap diterapkan manual di Seller Centre.</p>
+          <div class="table-wrap" tabindex="0" role="region" aria-label="Rencana perubahan kampanye, dapat digeser ke samping"><table id="adsReviewProposals"></table></div>
+        </div>
+      </section>
       <div class="grid2">
         <div class="card">
           <div class="card-head"><h2>Biaya iklan per hari</h2></div>
