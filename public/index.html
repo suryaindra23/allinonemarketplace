@@ -1,20 +1,24 @@
 <!doctype html>
-<html lang="id">
+<html lang="id" data-theme="light">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Monitor Shopee</title>
+  <meta name="description" content="Dashboard operasional untuk memantau penjualan, promosi, iklan, dan laporan semua toko Anda." />
+  <title>Dashboard | All in One Marketplace</title>
   <link rel="stylesheet" href="/styles.css" />
+  <script src="/theme.js"></script>
 </head>
 <body>
+  <a class="skip-link" href="#mainContent">Langsung ke isi dashboard</a>
   <header class="top">
     <div class="brand">
-      <h1>Monitor Shopee</h1>
+      <a class="wordmark" href="/#penjualan">All in One<span>Marketplace</span></a>
       <span id="modeBadge" class="badge" hidden></span>
     </div>
     <div class="top-actions">
-      <span id="updated" class="muted small"></span>
-      <button id="refreshBtn" class="btn">Muat ulang</button>
+      <span id="sessionEmail" class="session-email"></span>
+      <button class="btn theme-toggle" type="button" data-theme-toggle aria-pressed="false">Mode gelap</button>
+      <button id="logoutBtn" class="btn" type="button">Keluar</button>
     </div>
   </header>
 
@@ -22,17 +26,28 @@
     Ini <b>data contoh</b>. Untuk data asli, <a href="#laporan">upload laporan Shopee</a> (tanpa API), atau hubungkan toko lewat API di tab <a href="#toko">Toko</a>.
   </div>
 
-  <nav class="tabs" role="tablist">
-    <a href="#penjualan" role="tab" data-tab="penjualan">Penjualan</a>
-    <a href="#promosi" role="tab" data-tab="promosi">Promosi</a>
-    <a href="#iklan" role="tab" data-tab="iklan">Iklan</a>
-    <a href="#laporan" role="tab" data-tab="laporan">Laporan</a>
-    <a href="#toko" role="tab" data-tab="toko">Toko</a>
+  <nav class="tabs" aria-label="Menu dashboard">
+    <a href="#penjualan" data-tab="penjualan">Penjualan</a>
+    <a href="#promosi" data-tab="promosi">Promosi</a>
+    <a href="#iklan" data-tab="iklan">Iklan</a>
+    <a href="#laporan" data-tab="laporan">Laporan</a>
+    <a href="#toko" data-tab="toko">Kelola toko</a>
   </nav>
 
-  <section class="filters" id="shopFilter" aria-label="Filter toko"></section>
+  <section class="page-heading" aria-labelledby="pageTitle">
+    <div><p class="eyebrow">Operasional marketplace</p><h1 id="pageTitle">Penjualan</h1><p id="pageDescription" class="muted">Memuat ringkasan toko Anda…</p></div>
+    <div class="heading-actions"><span id="updated" class="muted small"></span><button id="refreshBtn" class="btn" type="button">Muat ulang data</button></div>
+  </section>
+  <div class="workspace-status" id="workspaceStatus" aria-label="Status sumber data"></div>
+  <section class="filter-bar" id="filterBar" aria-label="Pilihan toko">
+    <details id="shopPicker"><summary>Pilih toko <span id="selectedCount"></span></summary>
+      <div class="shop-picker-content"><label for="shopSearch">Cari nama toko</label><input id="shopSearch" class="input" type="search" placeholder="Ketik nama atau username toko" /><div class="filters" id="shopFilter"></div><p id="shopSearchEmpty" class="muted" hidden>Tidak ada toko yang cocok dengan pencarian.</p></div>
+    </details>
+    <span class="muted small">Pilihan toko berlaku untuk grafik dan laporan.</span>
+  </section>
+  <p id="globalMessage" class="global-message" role="status" aria-live="polite" hidden></p>
 
-  <main>
+  <main id="mainContent" tabindex="-1">
     <!-- PENJUALAN -->
     <section id="tab-penjualan" class="tab" hidden>
       <div id="syncNote" class="note subtle" hidden></div>
@@ -40,7 +55,7 @@
 
       <div class="card">
         <div class="card-head">
-          <h2>Omzet per hari</h2>
+          <div><h2>Bagaimana tren omzet toko?</h2><p class="section-description">Bandingkan kontribusi penjualan tiap toko sepanjang periode pilihan.</p></div>
           <div class="seg" id="salesRange">
             <button data-days="7">7 hari</button>
             <button data-days="30" class="on">30 hari</button>
@@ -67,7 +82,7 @@
           <button data-v="upcoming">Akan datang</button>
           <button data-v="all">Semua</button>
         </div>
-        <select id="promoType" class="select" aria-label="Jenis promosi"><option value="">Semua jenis</option></select>
+        <label class="control-label">Jenis promosi<select id="promoType" class="select"><option value="">Semua jenis</option></select></label>
       </div>
       <div id="promoSummary" class="kpis small-kpis"></div>
       <div id="promoList"></div>
@@ -85,9 +100,8 @@
           <button data-p="lastmonth">Bulan lalu</button>
         </div>
         <div class="daterange">
-          <input type="date" id="adsFrom" aria-label="Dari tanggal" />
-          <span class="muted">–</span>
-          <input type="date" id="adsTo" aria-label="Sampai tanggal" />
+          <label class="control-label">Dari tanggal<input type="date" id="adsFrom" /></label>
+          <label class="control-label">Sampai tanggal<input type="date" id="adsTo" /></label>
           <button id="adsApply" class="btn">Terapkan</button>
         </div>
       </div>
@@ -122,7 +136,7 @@
           <div class="daterange">
             <label class="muted small" for="repEnd">Sampai</label>
             <input type="month" id="repEnd" class="input" />
-            <select id="repCount" class="select" aria-label="Jumlah bulan">
+            <label class="small muted" for="repCount">Jumlah bulan</label><select id="repCount" class="select">
               <option value="1">1 bulan</option>
               <option value="2">2 bulan</option>
               <option value="3" selected>3 bulan</option>
@@ -161,10 +175,10 @@
         <div class="upload-row">
           <label class="small muted" for="upShop">Toko</label>
           <select id="upShop" class="select"></select>
-          <input id="upNewShop" class="input" placeholder="Nama toko baru" hidden />
+          <label for="upNewShop" id="upNewShopLabel" hidden>Nama toko baru</label><input id="upNewShop" class="input" placeholder="Masukkan nama toko" hidden />
         </div>
         <label class="drop" id="drop">
-          <input type="file" id="upFiles" accept=".xlsx,.csv" multiple hidden />
+          <input type="file" id="upFiles" class="file-input" accept=".xlsx,.csv" multiple />
           <b>Pilih file</b> atau tarik ke sini (.xlsx / .csv, bisa banyak sekaligus)
         </label>
         <div id="upLog" class="up-log"></div>
@@ -190,6 +204,14 @@
   </main>
 
   <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+  <dialog id="actionDialog" aria-labelledby="actionTitle" aria-describedby="actionDescription">
+    <form id="actionForm">
+      <h2 id="actionTitle"></h2>
+      <p id="actionDescription" class="muted"></p>
+      <label id="actionField" class="control-label">Nama toko<input id="actionInput" class="input" maxlength="120" /></label>
+      <div class="dialog-actions"><button class="btn" type="button" id="actionCancel">Batal</button><button class="btn primary" id="actionSubmit" type="submit">Simpan nama</button></div>
+    </form>
+  </dialog>
   <script type="module" src="/app.js"></script>
 </body>
 </html>

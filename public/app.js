@@ -61,8 +61,14 @@ const store = {
 };
 
 async function api(path, opts) {
-  const res = await fetch(path, opts);
+  const headers = new Headers(opts?.headers);
+  if (opts?.method === "POST" && state.session?.csrf) headers.set("X-CSRF-Token", state.session.csrf);
+  const res = await fetch(path, { ...opts, headers });
   const json = await res.json().catch(() => ({}));
+  if (res.status === 401 && path !== "/api/login") {
+    location.replace("/login");
+    throw new Error("Sesi berakhir. Silakan masuk kembali.");
+  }
   if (!res.ok) throw new Error(json.error || `HTTP ${res.status}`);
   return json;
 }
@@ -70,6 +76,7 @@ async function api(path, opts) {
 // ---------- state ----------
 
 const state = {
+  session: null,
   status: null,
   selected: new Set(),
   sales: null,
@@ -120,6 +127,30 @@ function showTip(e, html) {
 }
 const hideTip = () => (tip.hidden = true);
 
+function askAction({ title, description, value, submitLabel }) {
+  const dialog = $("#actionDialog");
+  if (dialog.open) return Promise.resolve(null);
+  $("#actionTitle").textContent = title;
+  $("#actionDescription").textContent = description;
+  $("#actionField").hidden = value == null;
+  $("#actionInput").value = value ?? "";
+  $("#actionInput").required = value != null;
+  $("#actionSubmit").textContent = submitLabel;
+  return new Promise((resolve) => {
+    let result = null;
+    $("#actionForm").onsubmit = (event) => {
+      event.preventDefault();
+      result = value == null ? true : $("#actionInput").value.trim();
+      if (!result) { $("#actionInput").focus(); return; }
+      dialog.close();
+    };
+    $("#actionCancel").onclick = () => dialog.close();
+    dialog.addEventListener("close", () => resolve(result), { once: true });
+    dialog.showModal();
+    (value == null ? $("#actionCancel") : $("#actionInput")).focus();
+  });
+}
+
 // ---------- charts (SVG) ----------
 
 function niceMax(v) {
@@ -149,7 +180,7 @@ function frame(container, maxVal, yFmt) {
   const W = Math.max(280, container.clientWidth);
   const H = 280;
   const m = { t: 10, r: 8, b: 26, l: 56 };
-  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img" }, container);
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": container.id === "salesChart" ? "Grafik omzet per toko untuk periode yang dipilih. Rincian angka tersedia pada tabel di bawah." : "Grafik kinerja iklan. Rincian angka tersedia pada tabel di bawah." }, container);
   const top = niceMax(maxVal);
   const ih = H - m.t - m.b;
   const y = (v) => m.t + ih - (v / top) * ih;
@@ -273,10 +304,29 @@ function renderShopFilter() {
     return;
   }
   const all = state.selected.size === shops.length;
+  $("#selectedCount").textContent = `${state.selected.size} dari ${shops.length}`;
   box.innerHTML =
     `<button class="chip" data-id="_all" aria-pressed="${all}">Semua toko (${shops.length})</button>` +
-    shops.map((s) => `<button class="chip" data-id="${esc(s.id)}" aria-pressed="${state.selected.has(s.id)}"><i class="dot" style="background:${shopColor(s.id)}"></i>${esc(s.name)}</button>`).join("");
+    shops.map((s) => `<button class="chip" data-id="${esc(s.id)}" data-search="${esc(`${s.name} ${s.username ?? ""}`.toLowerCase())}" aria-pressed="${state.selected.has(s.id)}"><i class="dot" style="background:${shopColor(s.id)}"></i>${esc(s.name)}</button>`).join("");
+  filterShopSearch();
 }
+
+function filterShopSearch() {
+  const query = $("#shopSearch").value.trim().toLowerCase();
+  let visible = 0;
+  document.querySelectorAll("#shopFilter [data-search]").forEach((button) => {
+    button.hidden = !button.dataset.search.includes(query);
+    if (!button.hidden) visible++;
+  });
+  $("#shopSearchEmpty").hidden = visible > 0;
+}
+$("#shopSearch").addEventListener("input", filterShopSearch);
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && $("#shopPicker").open) {
+    $("#shopPicker").open = false;
+    $("#shopPicker summary").focus();
+  }
+});
 
 $("#shopFilter").addEventListener("click", (e) => {
   const b = e.target.closest(".chip");
@@ -354,7 +404,7 @@ function renderSales() {
     note.hidden = false;
     note.className = `note subtle${errs.length && !syncing.length ? " error" : ""}`;
     note.innerHTML = [
-      ...syncing.map((s) => `⟳ Mengambil riwayat order <b>${esc(s.name)}</b>${s.progress?.total ? ` — ${s.progress.done}/${s.progress.total} hari` : ""}. Angka akan bertambah otomatis.`),
+      ...syncing.map((s) => `⟳ Mengambil riwayat order <b>${esc(s.name)}</b>${s.progress?.total ? ` · ${s.progress.done}/${s.progress.total} hari` : ""}. Angka akan bertambah otomatis.`),
       ...errs.map((s) => `⚠ ${esc(s.name)}: ${esc(s.error)}`),
     ].join("<br>");
   } else note.hidden = true;
@@ -372,9 +422,9 @@ function renderSales() {
     const partial = cur.known < cur.total ? ` <span class="muted" title="Sebagian hari belum selesai disinkron">*</span>` : "";
     return `<div class="kpi">
       <div class="label">${p.label}</div>
-      <div class="value" title="${rp(cur.gmv)}">${rpc(cur.gmv)}${partial}</div>
-      <div class="sub">${num(cur.orders)} pesanan${cur.items ? ` · ${num(cur.items)} produk` : ""} · AOV ${rpc(aov)}</div>
-      <div class="sub">${foot}</div>
+      <div class="value" title="${cur.known ? rp(cur.gmv) : "Tidak ada data pada periode ini"}">${cur.known ? `${rpc(cur.gmv)}${partial}` : "–"}</div>
+      <div class="sub">${cur.known ? `${num(cur.orders)} pesanan${cur.items ? ` · ${num(cur.items)} produk` : ""} · AOV ${rpc(aov)}` : "Belum ada data di periode ini"}</div>
+      <div class="sub">${cur.known ? foot : "Upload laporan atau periksa periode sumber data."}</div>
     </div>`;
   }).join("");
 
@@ -407,19 +457,21 @@ function renderSales() {
     }
   }
   legend($("#salesLegend"), series);
-  stackedBars($("#salesChart"), buckets, series, rp);
+  const hasSalesData = ids.some((id) => days.some((day) => state.sales.shops.find((s) => s.id === id)?.days?.[day] != null));
+  if (hasSalesData) stackedBars($("#salesChart"), buckets, series, rp);
+  else $("#salesChart").innerHTML = `<div class="empty">Belum ada data penjualan untuk periode ini.<br />Pilih periode lain atau <a href="#laporan">unggah laporan toko</a>.</div>`;
 
   // tabel per toko
   const cols = PERIODS;
   const rows = state.status.shops.filter((s) => ids.includes(s.id));
   const cell = (id, p) => {
     const r = sumRange([id], addDays(t, -(p.days - 1)), t);
-    return `<td>${rp(r.gmv)}<div class="sub">${num(r.orders)} pesanan</div></td>`;
+    return r.known ? `<td>${rp(r.gmv)}<div class="sub">${num(r.orders)} pesanan</div></td>` : `<td><span class="muted">Belum ada data</span></td>`;
   };
   $("#salesTable").innerHTML = `
     <thead><tr><th>Toko</th>${cols.map((p) => `<th>${p.label}</th>`).join("")}</tr></thead>
     <tbody>${rows.map((s) => `<tr><td class="name"><i class="dot" style="background:${shopColor(s.id)}"></i>${esc(s.name)}</td>${cols.map((p) => cell(s.id, p)).join("")}</tr>`).join("")}</tbody>
-    ${rows.length > 1 ? `<tfoot><tr><td>Total</td>${cols.map((p) => { const r = sumRange(ids, addDays(t, -(p.days - 1)), t); return `<td>${rp(r.gmv)}<div class="sub">${num(r.orders)} pesanan</div></td>`; }).join("")}</tr></tfoot>` : ""}`;
+    ${rows.length > 1 ? `<tfoot><tr><td>Total</td>${cols.map((p) => { const r = sumRange(ids, addDays(t, -(p.days - 1)), t); return r.known ? `<td>${rp(r.gmv)}<div class="sub">${num(r.orders)} pesanan</div></td>` : `<td><span class="muted">Belum ada data</span></td>`; }).join("")}</tr></tfoot>` : ""}`;
 }
 
 $("#salesRange").addEventListener("click", (e) => {
@@ -457,6 +509,7 @@ function renderPromo() {
     `<div class="kpi"><div class="label">Berakhir &lt; 24 jam</div><div class="value">${endingSoon}</div><div class="sub">perlu diperpanjang?</div></div>` +
     `<div class="kpi"><div class="label">Akan datang</div><div class="value">${upcoming}</div><div class="sub">terjadwal</div></div>` +
     Object.entries(byType).map(([t, c]) => `<div class="kpi"><div class="label">${esc(t)}</div><div class="value">${c}</div><div class="sub">berjalan</div></div>`).join("");
+  $("#promoSummary").hidden = !shops.some((shop) => !shop.unavailable && !shop.errors?.length);
 
   $("#promoList").innerHTML =
     shops
@@ -476,7 +529,7 @@ function renderPromo() {
               )
               .join("")}</div>`
           : `<div class="muted small">${s.unavailable ? esc(s.unavailable) : "Tidak ada promosi untuk filter ini."}</div>`;
-        return `<div class="shop-block card"><h3><i class="dot" style="background:${shopColor(s.id)}"></i>${esc(s.name)} <span class="muted small">${items.length} promosi</span></h3>${errs}${body}</div>`;
+        return `<div class="shop-block card"><h3><i class="dot" style="background:${shopColor(s.id)}"></i>${esc(s.name)} <span class="muted small">${s.unavailable ? "Belum terhubung API" : `${items.length} promosi`}</span></h3>${errs}${body}</div>`;
       })
       .join("") || `<div class="empty">Tidak ada toko dipilih</div>`;
 }
@@ -507,12 +560,16 @@ function presetRange(p) {
   return [addDays(t, -(Number(p) - 1)), t];
 }
 
+let adsRequest = 0;
 async function loadAds() {
+  const request = ++adsRequest;
   if (!state.adsFrom) [state.adsFrom, state.adsTo] = presetRange(state.adsPreset);
   $("#adsFrom").value = state.adsFrom;
   $("#adsTo").value = state.adsTo;
   $("#adsKpis").innerHTML = `<div class="empty">Memuat data iklan…</div>`;
-  state.ads = await api(`/api/ads?from=${state.adsFrom}&to=${state.adsTo}&shops=all`);
+  const data = await api(`/api/ads?from=${state.adsFrom}&to=${state.adsTo}&shops=all`);
+  if (request !== adsRequest) return;
+  state.ads = data;
   renderAds();
 }
 
@@ -588,7 +645,7 @@ function renderAds() {
        <tbody>${camps.map((c) => `<tr><td><div class="name" style="display:flex;gap:8px;align-items:center"><i class="dot" style="background:${shopColor(c.shop.id)}"></i>${esc(c.name)}</div><div class="sub">${esc(c.shop.name)}${c.placement ? ` · ${esc(c.placement)}` : ""}${c.type ? ` · ${esc(c.type)}` : ""}</div></td><td>${esc(statusLabel(c.status))}</td>${metricCells(c)}</tr>`).join("")}</tbody>`
     : `<tbody><tr><td class="muted">Tidak ada kampanye aktif di periode ini.</td></tr></tbody>`;
 
-  const errs = shops.flatMap((s) => (s.errors ?? []).map((e) => `⚠ ${esc(s.name)} — ${esc(e.source)}: ${esc(e.message)}`));
+  const errs = shops.flatMap((s) => (s.errors ?? []).map((e) => `⚠ ${esc(s.name)} · ${esc(e.source)}: ${esc(e.message)}`));
   $("#adsErrors").innerHTML = errs.length ? `<div class="note subtle error">${errs.join("<br>")}</div>` : "";
 }
 
@@ -606,7 +663,7 @@ $("#adsPreset").addEventListener("click", (e) => {
 $("#adsApply").addEventListener("click", () => {
   const f = $("#adsFrom").value;
   const t = $("#adsTo").value;
-  if (!f || !t || f > t) return alert("Rentang tanggal tidak valid");
+  if (!f || !t || f > t) return showError(new Error("Tanggal awal harus sebelum atau sama dengan tanggal akhir."));
   state.adsFrom = f;
   state.adsTo = t;
   state.adsPreset = "custom";
@@ -624,23 +681,28 @@ function renderShops() {
     : `<tbody><tr><td class="muted">Belum ada toko.</td></tr></tbody>`;
 
   const box = $("#connectBox");
+  if (!st.storageWritable) {
+    box.innerHTML = `<p class="muted">Koneksi toko belum diaktifkan pada pratinjau online. Gunakan dashboard lokal untuk mengotorisasi dan menyimpan data toko.</p>`;
+    return;
+  }
   if (!st.hasCredentials) {
     box.innerHTML = `
       <ol class="steps">
         <li>Daftar di <a href="https://open.shopee.com" target="_blank" rel="noopener">open.shopee.com</a>, buat App, lalu aktifkan izin <b>Order</b>, <b>Marketing/Discount/Voucher</b>, dan <b>Ads</b>.</li>
-        <li>Isi <code>SHOPEE_PARTNER_ID</code> dan <code>SHOPEE_PARTNER_KEY</code> di <code>${esc(st.mcpDir)}/.env</code>.</li>
-        <li>Atur Redirect URL App (dan <code>SHOPEE_REDIRECT_URL</code>) ke <code>${esc(st.localCallback)}</code> supaya toko langsung tersambung setelah login.</li>
-        <li>Jalankan ulang dashboard (<code>npm start</code>), lalu kembali ke halaman ini.</li>
+        <li>Minta pengelola mengisi Partner ID dan Partner Key sesuai lingkungan Test atau Live aplikasi.</li>
+        <li>Daftarkan domain callback yang digunakan dashboard pada pengaturan aplikasi Shopee.</li>
+        <li>Setelah pengelola memperbarui konfigurasi, muat ulang halaman ini. Sambil menunggu, Anda dapat <a href="#laporan">mengunggah laporan toko</a>.</li>
       </ol>`;
     return;
   }
   box.innerHTML = `
     <ol class="steps">
       <li>Klik tombol di bawah dan login dengan akun penjual (subaccount) toko yang ingin dihubungkan.</li>
-      <li>Kalau Redirect URL App sudah <code>${esc(st.localCallback)}</code>, toko otomatis tersambung. Kalau belum, salin URL halaman tujuan (berisi <code>code</code> dan <code>shop_id</code>) lalu tempel di bawah.</li>
+      <li>Setelah persetujuan, Anda akan kembali ke callback yang didaftarkan. Jika koneksi otomatis belum berhasil, tempel URL tujuan pada formulir di bawah.</li>
       <li>Ulangi untuk setiap toko.</li>
     </ol>
-    <p><button class="btn primary" id="authBtn">Buka halaman otorisasi Shopee</button></p>
+    <p class="muted">Lingkungan <strong>${esc(st.environment)}</strong> · ${st.callbackConfigured ? "Callback sudah diisi" : "Callback belum diatur oleh pengelola"}</p>
+    <p><button class="btn primary" id="authBtn" ${st.callbackConfigured ? "" : "disabled"}>Buka halaman otorisasi Shopee</button></p>
     <form class="form" id="connectForm">
       <label>URL redirect setelah login<input class="input" name="redirect_url" placeholder="https://…?code=…&shop_id=…" required /></label>
       <label>Nama toko (opsional)<input class="input" name="name" placeholder="Diambil otomatis dari Shopee jika kosong" /></label>
@@ -649,7 +711,7 @@ function renderShops() {
   $("#authBtn").onclick = async () => {
     try {
       const { url } = await api("/api/auth/url");
-      window.open(url, "_blank", "noopener");
+      location.assign(url);
     } catch (e) {
       showError(e);
     }
@@ -674,7 +736,7 @@ $("#shopTable").addEventListener("click", async (e) => {
   const id = e.target.dataset?.rename;
   if (!id) return;
   const cur = state.status.shops.find((s) => s.id === id);
-  const name = prompt("Nama toko baru", cur?.name ?? "");
+  const name = await askAction({ title: "Ganti nama toko", description: "Nama ini digunakan untuk mengenali toko di dashboard Anda.", value: cur?.name ?? "", submitLabel: "Simpan nama" });
   if (!name) return;
   try {
     await api("/api/shops/rename", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, name }) });
@@ -708,10 +770,13 @@ function reportQuery() {
   return q.toString();
 }
 
+let reportRequest = 0;
 async function loadReport() {
+  const request = ++reportRequest;
   $("#repStatus").innerHTML = `<div class="empty">Menyusun rekap…</div>`;
   const key = reportQuery();
   const rep = await api(`/api/report?${key}`);
+  if (request !== reportRequest) return;
   state.report = rep;
   state.reportKey = key;
   renderReport();
@@ -725,7 +790,7 @@ function renderReport() {
   const syncing = rep.shops.filter((s) => s.syncing);
   const errs = rep.shops.filter((s) => s.error);
   $("#repStatus").innerHTML =
-    (syncing.length ? `<div class="note subtle">⟳ Riwayat order ${syncing.map((s) => esc(s.name)).join(", ")} masih diambil — rekap diperbarui otomatis.</div>` : "") +
+    (syncing.length ? `<div class="note subtle">⟳ Riwayat order ${syncing.map((s) => esc(s.name)).join(", ")} masih diambil. Rekap diperbarui otomatis.</div>` : "") +
     (errs.length ? `<div class="note subtle error">${errs.map((s) => `⚠ ${esc(s.name)}: ${esc(s.error)}`).join("<br>")}</div>` : "");
 
   const hasMeta = rep.grand.biayaMeta > 0;
@@ -784,6 +849,7 @@ async function loadImports() {
     `<option value="_new">＋ Toko baru…</option>`;
   if ([...sel.options].some((o) => o.value === keep)) sel.value = keep;
   $("#upNewShop").hidden = sel.value !== "_new";
+  $("#upNewShopLabel").hidden = sel.value !== "_new";
 
   const files = data.files;
   $("#fileTable").innerHTML = files.length
@@ -797,7 +863,7 @@ async function loadImports() {
              <td>${shortDay(f.from)} – ${shortDay(f.to)} ${f.from.slice(0, 4)}</td>
              <td>${esc(f.summary)}</td>
              <td>${dtFmt.format(f.uploadedAt)}</td>
-             <td><button class="btn link" data-del="${esc(f.id)}">Hapus</button></td>
+             <td><button class="btn link" data-del="${esc(f.id)}" aria-label="Hapus laporan ${esc(f.filename)}">Hapus</button></td>
            </tr>`,
          )
          .join("")}</tbody>`
@@ -806,14 +872,16 @@ async function loadImports() {
 
 $("#upShop").addEventListener("change", (e) => {
   $("#upNewShop").hidden = e.target.value !== "_new";
+  $("#upNewShopLabel").hidden = e.target.value !== "_new";
   if (e.target.value === "_new") $("#upNewShop").focus();
 });
 
 async function uploadFiles(files) {
+  if (!state.status.storageWritable) return showError(new Error("Unggahan belum tersedia pada pratinjau online. Gunakan dashboard lokal."));
   const log = $("#upLog");
   const sel = $("#upShop").value;
   const newName = $("#upNewShop").value.trim();
-  if (sel === "_new" && !newName) return alert("Isi nama toko baru dulu.");
+  if (sel === "_new" && !newName) { $("#upNewShop").focus(); return showError(new Error("Isi nama toko baru sebelum mengunggah laporan.")); }
   let okCount = 0;
   for (const file of files) {
     const line = document.createElement("div");
@@ -850,6 +918,7 @@ async function refreshAfterImport() {
   $("#demoNote").hidden = !state.status.demo;
   renderShopFilter();
   await Promise.all([loadImports(), loadReport()]);
+  renderWorkspaceStatus();
 }
 
 $("#upFiles").addEventListener("change", (e) => {
@@ -868,7 +937,7 @@ $("#fileTable").addEventListener("click", async (e) => {
   const id = e.target.dataset?.del;
   if (!id) return;
   const f = state.imports.files.find((x) => x.id === id);
-  if (!confirm(`Hapus data dari "${f?.filename}"? Angka dari file ini akan hilang dari dashboard (file aslinya di komputer tidak terhapus).`)) return;
+  if (!await askAction({ title: "Hapus laporan ini?", description: `Data dari ${f?.filename ?? "laporan ini"} akan dihapus dari dashboard. File asli di komputer Anda tetap tersedia untuk diunggah kembali.`, submitLabel: "Hapus laporan" })) return;
   try {
     await api("/api/imports/delete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
     await refreshAfterImport();
@@ -882,18 +951,51 @@ const currentTab = () => (TABS.includes(location.hash.slice(1)) ? location.hash.
 
 function showError(e) {
   console.error(e);
-  const note = $("#syncNote");
+  const note = $("#globalMessage");
   note.hidden = false;
-  note.className = "note subtle error";
-  note.textContent = `⚠ ${e.message}`;
-  if (currentTab() !== "penjualan") alert(e.message);
+  note.textContent = `${e.message} Gunakan tombol Muat ulang data untuk mencoba kembali.`;
+}
+
+const PAGE_COPY = {
+  penjualan: ["Penjualan", "Bandingkan omzet dan pesanan untuk menentukan toko yang perlu ditinjau."],
+  promosi: ["Promosi toko", "Periksa promosi yang berjalan dan jadwal promosi berikutnya."],
+  iklan: ["Kinerja iklan", "Tinjau biaya dan hasil iklan sebelum mengatur anggaran toko."],
+  laporan: ["Laporan bulanan", "Gabungkan data toko, tinjau biaya iklan, dan unduh rekap Excel."],
+  toko: ["Kelola toko", "Periksa sumber data toko dan hubungkan akun melalui otorisasi Shopee."],
+};
+function renderWorkspaceStatus() {
+  const shops = state.status.shops;
+  const imports = shops.filter((shop) => shop.source === "import").length;
+  const connected = shops.filter((shop) => shop.source === "api").length;
+  $("#workspaceStatus").innerHTML = `<span><strong>${shops.length}</strong> toko ${state.status.demo ? "contoh" : "dalam ruang kerja"}</span><span><strong>${imports}</strong> dari laporan</span><span><strong>${connected}</strong> terhubung API</span><a href="#toko">Kelola sumber data</a>`;
+  if (!state.status.storageWritable) {
+    $("#demoNote").hidden = false;
+    $("#demoNote").textContent = "Pratinjau online menggunakan data contoh. Penyimpanan laporan dan koneksi toko belum diaktifkan. Gunakan dashboard lokal untuk mengelola data asli.";
+    $("#upFiles").disabled = true;
+    $("#upShop").disabled = true;
+    $("#drop").setAttribute("aria-disabled", "true");
+    $("#drop").title = "Upload tersedia pada dashboard lokal sampai penyimpanan online diaktifkan.";
+    $("#drop b").textContent = "Unggah laporan";
+    $("#drop").lastChild.textContent = " Unggahan belum tersedia pada pratinjau online.";
+  }
 }
 
 async function renderCurrent(filterOnly = false) {
   const tab = currentTab();
+  $("#pageTitle").textContent = PAGE_COPY[tab][0];
+  $("#pageDescription").textContent = PAGE_COPY[tab][1];
+  document.title = `${PAGE_COPY[tab][0]} | All in One Marketplace`;
+  $("#globalMessage").hidden = true;
   TABS.forEach((t) => ($(`#tab-${t}`).hidden = t !== tab));
-  document.querySelectorAll(".tabs a").forEach((a) => a.classList.toggle("on", a.dataset.tab === tab));
-  $("#shopFilter").hidden = tab === "toko";
+  document.querySelectorAll(".tabs a").forEach((a) => {
+    a.classList.toggle("on", a.dataset.tab === tab);
+    if (a.dataset.tab === tab) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
+  });
+  $("#filterBar").hidden = tab === "toko";
+  const section = $(`#tab-${tab}`);
+  section.setAttribute("aria-busy", "true");
+  $("#updated").textContent = "Memuat data toko…";
   try {
     if (tab === "penjualan") state.sales && filterOnly ? renderSales() : await loadSales();
     if (tab === "promosi") state.promo ? renderPromo() : await loadPromo();
@@ -904,14 +1006,26 @@ async function renderCurrent(filterOnly = false) {
       else await loadReport();
     }
     if (tab === "toko") renderShops();
+    $("#updated").textContent = `Diperbarui ${new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" })} WIB`;
   } catch (e) {
+    $("#updated").textContent = "Pembaruan belum berhasil";
     showError(e);
-  }
-  $("#updated").textContent = `Diperbarui ${new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}`;
+  } finally { section.setAttribute("aria-busy", "false"); }
+  document.querySelectorAll(".table-wrap").forEach((wrap) => {
+    wrap.tabIndex = 0;
+    wrap.setAttribute("role", "region");
+    wrap.setAttribute("aria-label", `${wrap.closest(".card")?.querySelector("h2")?.textContent ?? "Tabel data"}, dapat digeser ke samping`);
+  });
 }
 
 async function boot() {
+  if (!state.session) {
+    state.session = await api("/api/session");
+    if (!state.session.authenticated) return location.replace("/login");
+    $("#sessionEmail").textContent = state.session.email;
+  }
   state.status = await api("/api/status");
+  renderWorkspaceStatus();
   const ids = state.status.shops.map((s) => s.id);
   const saved = store.get("selectedShops", null);
   const keep = Array.isArray(saved) ? saved.filter((id) => ids.includes(id)) : [];
@@ -928,10 +1042,22 @@ async function boot() {
 
 window.addEventListener("hashchange", () => renderCurrent(true));
 $("#refreshBtn").addEventListener("click", async () => {
-  await api("/api/sales/refresh", { method: "POST" }).catch(() => {});
-  state.adsFrom = null;
-  if (state.adsPreset === "custom") state.adsPreset = "7";
-  await boot();
+  const button = $("#refreshBtn");
+  button.disabled = true;
+  button.textContent = "Memuat…";
+  try {
+    await api("/api/sales/refresh", { method: "POST" });
+    state.adsFrom = null;
+    if (state.adsPreset === "custom") state.adsPreset = "7";
+    await boot();
+  } catch (error) { showError(error); }
+  finally { button.disabled = false; button.textContent = "Muat ulang data"; }
+});
+$("#logoutBtn").addEventListener("click", async () => {
+  const button = $("#logoutBtn");
+  button.disabled = true;
+  try { await api("/api/logout", { method: "POST" }); location.replace("/login"); }
+  catch (error) { showError(error); button.disabled = false; }
 });
 let rz;
 window.addEventListener("resize", () => {

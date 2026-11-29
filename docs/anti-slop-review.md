@@ -1,0 +1,81 @@
+# Pemeriksaan dashboard dan login
+
+Tanggal: 29 November 2026. Mode: during, pilihan sesi pengguna.
+Lingkup: login, shell dashboard, filter toko, lima halaman operasional, dan proteksi server lokal.
+Hasil: PASS untuk implementasi lokal yang diperiksa. Deployment Vercel dan keberhasilan otorisasi Shopee belum termasuk hasil ini.
+
+## Hard gate
+
+- R-02 PASS: teks UI yang diubah menggunakan titik atau pemisah tengah, tanpa em dash.
+- R-03 PASS: pengukuran browser menunjukkan document width sama dengan viewport pada lebar CSS 320 piksel di semua lima halaman dan login; laporan diperiksa ulang pada kedua tema setelah perbaikan select.
+- R-17 PASS: ringkasan toko berasal dari `/api/status`; angka penjualan berasal dari laporan impor yang sudah ada, dan periode tanpa catatan ditandai belum ada data.
+- R-18 PASS: tidak ada testimoni atau profil orang pada halaman baru.
+- R-23 PASS: tidak membuat logo, avatar, foto, atau ilustrasi; nama aplikasi tetap berupa teks. Navigasi memakai fitur aplikasi yang sudah ada.
+- R-24 PASS: kelima tautan menu membuka section nyata dan judul halaman yang sesuai di browser.
+- R-25 PASS: pemeriksaan 33 pasangan warna per tema tidak menemukan kegagalan; teks minimal 4.5 dan kontrol/seri minimal 3.0. Tombol oranye terang memiliki rasio 5.82, dan tombol pada tema gelap 10.08.
+- R-26 PASS: login, tampilkan sandi, keluar, tema, filter, pencarian, rentang, laporan, unggahan, ubah nama, batal dan hapus diuji. Otorisasi Shopee dinonaktifkan dengan keterangan ketika callback belum diatur.
+- R-27 PASS: login menampilkan pemeriksaan akses dan error; halaman data memiliki status memuat, error global, serta kondisi tanpa data. Kesalahan tanggal dan URL koneksi diuji.
+- R-28 PASS: tidak menambahkan FAQ.
+- R-32 PASS: kontrol memakai elemen native, skip link dan focus-visible tersedia; Escape menutup pilihan toko dan dialog, diuji di browser.
+- R-33 PASS: perubahan ditulis pada HTML, CSS, JS dan server melalui patch sumber; tidak ada script penulis ulang CSS.
+- R-34 PASS: login dan dashboard diperiksa visual dalam tema terang dan gelap; tombol tema dan penyimpanan pilihan berfungsi.
+- R-35 PASS: aplikasi dijalankan pada server lokal; pengujian otomatis lulus dan interaksi browser direkam dalam catatan di bawah.
+- R-36 PASS: tidak menambahkan klaim kepatuhan, jumlah pelanggan, atau skor performa.
+- R-37 PASS: arah terang, rapi, aksen oranye dipilih pengguna sebelum perubahan UI; keputusan dicatat di DESIGN.md.
+- R-38 PASS: tidak ada aktivitas atau metrik rekaan pada tampilan; akun dan laporan QA hanya digunakan pada salinan data sementara.
+- R-39 PASS: field baru memiliki label terlihat, state disabled/loading, kontrol native dan fokus; tidak ada animasi berulang atau ARIA tab yang tidak lengkap.
+- R-40 PASS: tidak ada media atau script pihak ketiga baru; grafik memiliki area minimum yang dicadangkan; tidak melaporkan skor performa.
+
+## Purpose gate
+
+- R-01 PASS: tidak memakai gradient atau glow.
+- R-04 PASS: tidak menambahkan pustaka ikon; dot grafik mengidentifikasi seri toko dengan label teks.
+- R-06 PASS: font sistem dipilih untuk pembacaan tabel dan angka tanpa unduhan font, alasannya dicatat di DESIGN.md.
+- R-07 PASS: tidak ada pola grid dekoratif pada latar; garis dalam grafik adalah sumbu data.
+- R-08 PASS: tidak menambahkan panah dekoratif ke tombol.
+- R-09 PASS: badge hanya untuk mode contoh, sumber data, dan status promosi; semuanya menyatakan status.
+- R-10 PASS: tidak menggunakan backdrop blur atau glassmorphism.
+- R-12 PASS: bidang utama rata tanpa bayangan besar; tooltip memakai elevasi karena muncul di atas grafik.
+- R-13 PASS: tidak ada glow.
+- R-14 PASS: ringkasan periode memakai satu bidang pembanding, dengan penekanan hari ini; bukan kartu fitur pemasaran.
+- R-19 PASS: tidak ada animasi masuk atau gerakan otomatis; hanya state hover, fokus dan active.
+- R-22 PASS: tidak ada ilustrasi generik.
+
+## Liveliness
+
+- Dials PASS: ENERGY 1 / RHYTHM 2 / MOTION 1 tercantum di DESIGN.md dan diumumkan sebelum implementasi UI.
+- Konsistensi PASS: layout operasional tenang, form login terpisah dari daftar kemampuan, ringkasan diikuti grafik dan tabel sesuai tugas.
+- Fokus PASS: formulir adalah fokus login; isi pekerjaan aktif adalah fokus dashboard.
+- Spasi PASS: kelompok field, ringkasan, panel grafik dan tabel memiliki jarak yang berbeda sesuai hubungan.
+- Aksen PASS: oranye dipakai untuk aksi utama, navigasi aktif dan ringkasan hari ini.
+- Motif PASS: nama produk dua baris, pembanding periode dan kosakata sumber laporan/API dipakai konsisten.
+- Design Read PASS: audiens tim operasional, arah visual dan ketiga dial ditetapkan sebelum pembuatan.
+
+## Craftsmanship dan quality locks
+
+- C-1 PASS: keputusan warna, huruf, navigasi, jarak, radius dan grafik memiliki alasan pada DESIGN.md.
+- C-2 PASS: kontrol baru memakai handler nyata dan API; tidak ada login yang hanya menyimpan flag di browser.
+- C-3 PASS: halaman mengikuti penjualan, promosi, iklan, laporan dan toko yang memang sudah diimplementasikan.
+- C-4 PASS: tampilan 320 piksel dan desktop diperiksa; pembatalan dialog, filter tanpa hasil, input salah dan sesi keluar diuji.
+- C-5 PASS: statistik toko berasal dari data aplikasi; data QA dipisahkan dari data lokal pengguna.
+- R-05 PASS: tidak menambahkan hero pemasaran, pricing, logo pelanggan, atau feed aktivitas ke dashboard.
+- R-11 PASS: kontrol memakai radius 5–6 piksel, panel 10–12, tanpa menjadikan semua elemen kapsul.
+- R-15 PASS: CTA menyebut aksi: Masuk ke dashboard, Simpan nama, Unduh Excel, Hapus laporan.
+- R-16 PASS: tidak menambahkan slogan AI atau klaim pemasaran generik.
+- R-20 PASS: sumber API/impor, pemilihan multi toko, perbandingan periode dan metrik Shopee membentuk isi workspace.
+- R-21 PASS: terang menjadi bawaan sesuai permintaan, tema gelap tetap tersedia.
+- R-29 PASS: oranye dan slate menjadi kelompok warna utama; hijau/merah menyatakan delta data dengan simbol dan label.
+- R-30 PASS: tidak meniru tampilan produk lain atau memakai template produk tertentu.
+- R-31 PASS: alasan setiap keputusan visual utama tersimpan pada DESIGN.md.
+
+## Bukti pengujian
+
+`npm test` lulus tiga skenario integrasi dengan puluhan assertion: pembuatan akun pertama, penolakan setup publik dan berulang, kata sandi salah, hash tanpa password mentah, cookie HttpOnly/SameSite/Secure, penolakan API dan file Excel tanpa login, CSRF, state callback, upload CSV, ganti nama, hapus laporan, logout lokal, limit login, dan penolakan tanda tangan cookie yang dimodifikasi. Skenario Vercel mengimpor entry point Function tanpa membuka listener tambahan, memeriksa HTML dan aset login, menerima body JSON yang sudah diparse, dan menolak penulisan data pada filesystem sementara.
+
+Pemeriksaan browser menggunakan akun QA terpisah: login salah dan benar; tampilkan sandi; logout dan login ulang; kelima menu; pencarian Genxus dan pencarian tanpa hasil; pilihan satu toko; Escape; seluruh lima periode penjualan; seluruh enam preset iklan; tanggal khusus serta tanggal terbalik; periode laporan dan batas iklan; unduhan Excel; unggahan CSV; perubahan nama toko QA; pembatalan serta penghapusan laporan QA; dialog Escape; URL koneksi tanpa code/shop_id; tema terang dan gelap; serta pemeriksaan lebar halaman.
+
+Unggah, ubah nama dan hapus melalui UI memakai salinan data di folder sementara. Akun pengguna pada port 5173 belum dibuat oleh agent. Halaman `/login` disiapkan agar pengguna menentukan kredensialnya sendiri.
+
+## Batas hasil
+
+Keberhasilan penukaran token Shopee belum diuji karena kredensial Test sebelumnya mengembalikan Wrong sign dan callback masih belum dikonfigurasi. Entry point Vercel ditambahkan pada tindak lanjut perbaikan deployment. Pratinjau Vercel memakai data contoh, menampilkan keterangan penyimpanan belum diaktifkan, dan memerlukan environment admin untuk login. Arsitektur data berbasis file memerlukan adaptasi penyimpanan untuk memakai data asli pada serverless, sebagaimana dijelaskan di README.

@@ -1,0 +1,25 @@
+# All in One Marketplace
+
+Audience: tim operasional yang mengelola beberapa toko Shopee.
+Direction: terang, rapi, aksen oranye Shopee, dipilih pengguna pada 29 November 2026.
+Dials: ENERGY 1 / RHYTHM 2 / MOTION 1.
+
+## Keputusan desain
+
+- Latar abu dingin dan bidang putih memisahkan ruang kerja dari tabel tanpa bayangan besar.
+- Oranye gelap memberi kontras pada tombol utama; oranye muda menyediakan bidang penekanan untuk periode hari ini.
+- Tema terang menjadi bawaan sesuai pilihan pengguna; tema gelap tersedia dan disimpan di browser.
+- Huruf sistem mengikuti perangkat pengguna agar angka, email, dan nama toko mudah dibaca tanpa unduhan font.
+- Navigasi mendatar mempertahankan lima pekerjaan nyata: penjualan, promosi, iklan, laporan, dan pengelolaan toko.
+- Ringkasan sumber membedakan toko hasil unggahan dan toko API, sehingga keberadaan toko tidak disalahartikan sebagai otorisasi.
+- Pilihan toko ditempatkan dalam disclosure dengan pencarian agar 20 nama toko tidak mendominasi halaman.
+- Grafik diberi ruang terbesar untuk menjawab tren omzet; tabel menyediakan pembandingan nilai per toko.
+- Lima periode penjualan menggunakan satu bidang dengan pemisah karena metriknya setara; hari ini ditekankan untuk pemantauan harian.
+- Login menggunakan formulir tunggal dan daftar kemampuan yang sudah ada, tanpa testimoni atau angka buatan.
+- Label dua baris All in One Marketplace merupakan nama produk dalam teks; tidak ada logo, avatar, atau ilustrasi baru.
+- Jarak 8, 16, 24, dan 40 piksel membedakan hubungan field, kelompok kontrol, panel data, dan pengantar.
+- Radius 5 sampai 6 piksel untuk kontrol dan 10 sampai 12 piksel untuk panel membedakan fungsi kontrol dari wadah.
+- Warna seri grafik menggunakan variasi oranye dan slate untuk membedakan toko; nama seri dan tabel tetap menjadi acuan nilai.
+- Penanda status memuat label sumber atau mode demo; tidak ada badge promosi.
+- Hover dan active merespons tindakan; tidak ada animasi otomatis.
+- Ponsel memakai navigasi yang bisa digeser, dua kolom ringkasan, serta tabel yang dapat digeser dengan keyboard.

@@ -6,6 +6,8 @@
   "private": true,
   "scripts": {
     "start": "node server.js",
+    "test": "node --test",
+    "login:export": "node scripts/export-vercel-login.js",
     "demo": "DEMO=true node server.js"
   },
   "engines": { "node": ">=20" }

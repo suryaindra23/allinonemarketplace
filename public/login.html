@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Masuk ke dashboard internal untuk memantau penjualan, promosi, dan iklan toko Shopee." />
+  <title>Masuk | All in One Marketplace</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <script src="/theme.js"></script>
+</head>
+<body class="login-page">
+  <a class="skip-link" href="#loginForm">Langsung ke formulir</a>
+  <header class="login-header">
+    <a class="wordmark" href="/login">All in One<span>Marketplace</span></a>
+    <button class="btn theme-toggle" type="button" data-theme-toggle aria-pressed="false">Mode gelap</button>
+  </header>
+  <main class="login-layout">
+    <section class="login-intro" aria-labelledby="introTitle">
+      <p class="eyebrow">Ruang kerja operasional toko</p>
+      <h1 id="introTitle">Banyak toko. <br />Satu pandangan.</h1>
+      <p class="intro-copy">Pantau penjualan, periksa biaya iklan, dan susun laporan toko Anda dari satu dashboard.</p>
+      <dl class="login-capabilities">
+        <div><dt>Penjualan</dt><dd>Bandingkan omzet setiap toko dan periode.</dd></div>
+        <div><dt>Iklan dan promosi</dt><dd>Periksa biaya, ROAS, dan promosi toko.</dd></div>
+        <div><dt>Laporan bulanan</dt><dd>Gabungkan data API atau laporan yang diunggah.</dd></div>
+      </dl>
+      <p class="login-caption">Untuk toko yang Anda kelola dan otorisasi.</p>
+    </section>
+    <section class="login-panel" aria-labelledby="loginTitle" aria-busy="true" id="loginPanel">
+      <p class="eyebrow">Akses dashboard</p>
+      <h2 id="loginTitle">Masuk ke ruang kerja</h2>
+      <p id="loginDescription" class="muted">Memeriksa akses dashboard…</p>
+      <form id="loginForm" class="login-form" hidden>
+        <label for="email">Email admin</label>
+        <input id="email" class="input" type="email" name="email" autocomplete="username" placeholder="Masukkan email Anda" maxlength="254" required />
+        <div class="password-heading"><label for="password">Kata sandi</label><button type="button" id="showPassword" class="text-button" aria-controls="password" aria-pressed="false">Tampilkan</button></div>
+        <input id="password" class="input" type="password" name="password" autocomplete="current-password" maxlength="256" placeholder="Masukkan kata sandi" required />
+        <p class="field-help" id="passwordHelp" hidden>Gunakan minimal 12 karakter. Anda bisa memakai frasa yang mudah diingat.</p>
+        <div id="confirmField" class="confirm-field" hidden>
+          <label for="confirmPassword">Ulangi kata sandi</label>
+          <input id="confirmPassword" class="input" type="password" name="confirmPassword" autocomplete="new-password" maxlength="256" />
+        </div>
+        <p id="loginMessage" class="form-message" role="status" aria-live="polite"></p>
+        <button type="submit" id="loginSubmit" class="btn primary login-submit">Masuk ke dashboard</button>
+      </form>
+      <button id="loginRetry" class="btn" type="button" hidden>Coba lagi</button>
+      <p class="login-help" id="loginHelp">Akses dikelola oleh pemilik dashboard. Hubungi pengelola jika Anda lupa kata sandi.</p>
+    </section>
+  </main>
+  <footer class="login-footer"><span>All in One Marketplace</span><span>Penjualan · Promosi · Iklan · Laporan</span></footer>
+  <script type="module" src="/login.js"></script>
+</body>
+</html>

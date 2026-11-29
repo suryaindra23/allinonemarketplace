@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { config, hasCredentials, ROOT } from "./lib/config.js";
 import { authUrl, exchangeCode, renameShop } from "./lib/shopee.js";
 import { invalidateRecent } from "./lib/sales.js";
@@ -10,6 +11,9 @@ import { allShops, shopCampaigns, shopDaily, sumAds } from "./lib/sources.js";
 import { deleteImport, importFile, listImports, renameImportShop } from "./lib/imports.js";
 import { buildReport, reportXlsx } from "./lib/report.js";
 import { addDays, today } from "./lib/time.js";
+import { createAuth } from "./lib/auth.js";
+
+const auth = createAuth(config.auth);
 
 const PUBLIC = path.join(ROOT, "public");
 const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml" };
@@ -52,9 +56,9 @@ const routes = {
       shops: shops.map(label),
       timezone: config.timezone,
       today: today(),
-      redirectUrl: config.shopee.redirectUrl,
-      localCallback: `http://localhost:${config.port}/auth/callback`,
-      mcpDir: config.mcpDir,
+      environment: config.shopee.host.includes("test") ? "Test" : "Live",
+      callbackConfigured: Boolean(config.shopee.redirectUrl && !config.shopee.redirectUrl.includes("example.com")),
+      storageWritable: !config.serverless,
     };
   },
 
@@ -143,9 +147,12 @@ const routes = {
 
   // ---- koneksi API ----
 
-  "GET /api/auth/url": async (q) => {
+  "GET /api/auth/url": async (_q, _body, session) => {
     if (!hasCredentials()) throw httpError(400, `Isi SHOPEE_PARTNER_ID dan SHOPEE_PARTNER_KEY di ${config.mcpDir}/.env dulu.`);
-    return { url: authUrl(q.get("redirect") || config.shopee.redirectUrl) };
+    if (config.shopee.redirectUrl.includes("example.com")) throw httpError(400, "Minta pengelola mengatur callback aplikasi Shopee terlebih dahulu.");
+    const redirect = new URL(config.shopee.redirectUrl);
+    redirect.searchParams.set("state", session.csrf);
+    return { url: authUrl(redirect.href) };
   },
 
   "POST /api/auth/connect": async (_q, body) => {
@@ -178,6 +185,11 @@ function send(res, status, data, type = "application/json; charset=utf-8", heade
 }
 
 async function readRaw(req, limit) {
+  if (req.body !== undefined) {
+    const buffer = Buffer.isBuffer(req.body) ? req.body : Buffer.from(typeof req.body === "string" ? req.body : JSON.stringify(req.body));
+    if (buffer.length > limit) throw httpError(413, "Isi permintaan terlalu besar.");
+    return buffer;
+  }
   const chunks = [];
   let size = 0;
   for await (const chunk of req) {
@@ -188,16 +200,46 @@ async function readRaw(req, limit) {
   return Buffer.concat(chunks);
 }
 
-const server = http.createServer(async (req, res) => {
+export async function handleRequest(req, res) {
   const url = new URL(req.url, `http://${req.headers.host}`);
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Referrer-Policy", "same-origin");
+  res.setHeader("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'");
   try {
+    const current = auth.session(req);
+    if (req.method === "GET" && url.pathname === "/api/session") return send(res, 200, auth.status(req));
+    if (req.method === "POST") {
+      auth.sameOrigin(req);
+      if (["/api/login", "/api/setup"].includes(url.pathname)) {
+        const raw = await readRaw(req, 4096);
+        let body;
+        try { body = JSON.parse(raw.toString("utf8")); } catch { throw httpError(400, "Format permintaan tidak valid."); }
+        return send(res, 200, url.pathname === "/api/setup" ? await auth.setup(req, res, body) : await auth.login(req, res, body));
+      }
+    }
+    const publicFiles = ["/login", "/login.html", "/login.js", "/styles.css", "/theme.js", "/favicon.svg"];
+    if (!current && !publicFiles.includes(url.pathname)) {
+      if (url.pathname.startsWith("/api/")) return send(res, 401, { error: "Silakan masuk untuk membuka data toko." });
+      res.writeHead(302, { Location: "/login" });
+      return res.end();
+    }
+    if (req.method === "POST" && current?.csrf !== req.headers["x-csrf-token"]) throw httpError(403, "Sesi formulir tidak valid. Muat ulang halaman.");
+    if (req.method === "POST" && url.pathname === "/api/logout") return send(res, 200, auth.logout(req, res));
+    if (req.method === "GET" && ["/login", "/login.html"].includes(url.pathname)) {
+      if (current) { res.writeHead(302, { Location: "/" }); return res.end(); }
+      return send(res, 200, fs.readFileSync(path.join(PUBLIC, "login.html")), MIME[".html"]);
+    }
+    const storedWrites = ["/api/imports/upload", "/api/imports/delete", "/api/shops/rename", "/api/auth/connect", "/api/auth/url", "/auth/callback"];
+    if (config.serverless && storedWrites.includes(url.pathname)) throw httpError(503, "Penyimpanan permanen belum diaktifkan pada versi online. Gunakan dashboard lokal untuk laporan dan koneksi toko.");
     // Redirect otorisasi Shopee (jika SHOPEE_REDIRECT_URL diarahkan ke dashboard ini).
     if (url.pathname === "/auth/callback") {
+      if (url.searchParams.get("state") !== current.csrf) throw httpError(403, "Otorisasi tidak sesuai sesi. Buka ulang otorisasi dari tab Toko.");
       const code = url.searchParams.get("code");
       const shopId = Number(url.searchParams.get("shop_id"));
       if (!code || !shopId) return send(res, 400, "code / shop_id tidak ada di URL", "text/plain; charset=utf-8");
       await exchangeCode(code, shopId);
-      res.writeHead(302, { Location: "/?connected=1" });
+      res.writeHead(302, { Location: "/?connected=1#toko" });
       return res.end();
     }
 
@@ -225,12 +267,12 @@ const server = http.createServer(async (req, res) => {
     if (handler) {
       const raw = req.method === "POST" ? await readRaw(req, 100_000) : null;
       const body = raw?.length ? JSON.parse(raw.toString("utf8")) : {};
-      return send(res, 200, await handler(url.searchParams, body));
+      return send(res, 200, await handler(url.searchParams, body, current));
     }
 
     if (req.method === "GET") {
       const file = path.join(PUBLIC, url.pathname === "/" ? "index.html" : url.pathname);
-      if (file.startsWith(PUBLIC) && fs.existsSync(file) && fs.statSync(file).isFile()) {
+      if (file.startsWith(PUBLIC + path.sep) && fs.existsSync(file) && fs.statSync(file).isFile()) {
         return send(res, 200, fs.readFileSync(file), MIME[path.extname(file)] ?? "application/octet-stream");
       }
     }
@@ -239,11 +281,14 @@ const server = http.createServer(async (req, res) => {
     if (!e.status) console.error(e);
     send(res, e.status ?? 400, { error: e.message });
   }
-});
+}
 
 // Hanya bisa diakses dari komputer ini (data toko & token tidak terbuka ke jaringan).
-server.listen(config.port, "127.0.0.1", () => {
-  const { demo, shops } = allShops();
-  console.log(`Dashboard Shopee: http://localhost:${config.port}`);
-  console.log(demo ? "Mode DEMO (belum ada toko dari API maupun laporan upload)" : `${shops.length} toko`);
-});
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const server = http.createServer(handleRequest);
+  server.listen(config.port, "127.0.0.1", () => {
+    const { demo, shops } = allShops();
+    console.log(`Dashboard Shopee: http://localhost:${server.address().port}`);
+    console.log(demo ? "Mode DEMO (belum ada toko dari API maupun laporan upload)" : `${shops.length} toko`);
+  });
+}

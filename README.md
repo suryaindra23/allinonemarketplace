@@ -31,6 +31,51 @@ npm start
 
 Buka http://localhost:5173. Tidak perlu `npm install` karena dashboard ini tanpa dependensi.
 
+## Login dashboard
+
+Saat pertama membuka http://localhost:5173/login, buat akun admin menggunakan email dan kata sandi minimal 12 karakter. Akun ini terpisah dari akun Shopee. Setelah akun dibuat, halaman tersebut menjadi formulir masuk biasa; pendaftaran admin berikutnya ditutup.
+
+Dashboard, API data, upload, dan unduhan Excel memerlukan sesi masuk. Kata sandi disimpan sebagai hash scrypt, sesi lokal berlaku 8 jam, dan tombol Keluar mencabut sesi lokal. File akun serta sesi berada di `data/auth/account.json`, yang dikecualikan dari Git. Jangan membagikan atau mengunggah folder `data/`.
+
+Untuk mengatur ulang akun lokal jika lupa kata sandi: hentikan server, pindahkan `data/auth/account.json` ke cadangan privat, jalankan ulang, lalu buat akun pengganti melalui `/login`. Langkah ini mengeluarkan seluruh sesi lokal. Data laporan di `data/imports/` tetap tersedia.
+
+Tema terang menjadi bawaan. Tombol Mode gelap mengubah tema dan menyimpan pilihan pada browser. Menu Pilih toko mendukung pencarian nama dan username, dan Escape menutup pilihannya.
+
+## Menjalankan pada server publik
+
+Gunakan `NODE_ENV=production`. Pembuatan akun admin melalui browser akan dinonaktifkan. Siapkan environment berikut pada server, bukan pada kode atau Git:
+
+```env
+NODE_ENV=production
+DASHBOARD_ADMIN_EMAIL=alamat_email_admin
+DASHBOARD_PASSWORD_HASH=salt_dan_hash_scrypt
+DASHBOARD_SESSION_SECRET=nilai_acak_minimal_32_karakter
+```
+
+Nilai `DASHBOARD_PASSWORD_HASH` menggunakan format `salt:hash`. Setelah membuat akun lokal, ambil nilai `account.passwordHash` dari file akun lokal dan masukkan ke pengaturan environment server. Untuk membuat session secret, jalankan `node -e 'console.log(require("node:crypto").randomBytes(32).toString("hex"))'` sendiri, lalu simpan hasilnya sebagai secret. Jangan menyalin kata sandi mentah ke environment atau mengunggah file akun. ID/key Shopee dan callback juga harus dikonfigurasi pada server yang sama.
+
+Sesi dengan konfigurasi environment menggunakan cookie bertanda tangan yang berlaku 8 jam. Keluar menghapus cookie pada browser; untuk mencabut seluruh cookie yang telah diterbitkan, ganti `DASHBOARD_SESSION_SECRET`. Pembatasan percobaan login berjalan per proses server; deployment dengan beberapa instance memerlukan rate limiter bersama di proxy atau penyimpanan bersama.
+
+Kode server ini masih menggunakan penyimpanan file untuk laporan, toko, dan token Shopee. Hosting produksi memerlukan folder data persisten dan reverse proxy HTTPS. `DASHBOARD_DATA_DIR` dapat menunjuk folder laporan dan cache; `MCPSHOPEE_DIR` menunjuk folder kredensial serta token.
+
+## Deployment Vercel
+
+`vercel.json` mengarahkan rute ke `api/index.js`. Folder `public/` disertakan dalam bundel Function supaya halaman login dan asetnya dapat dibaca. Server hanya menjalankan `listen()` ketika dipanggil dengan `npm start`; handler Function diekspor terpisah.
+
+1. Pastikan proyek Vercel terhubung ke repository ini, branch produksi `main`, dengan Root Directory pada akar repository. Konfigurasi framework, output dan routing diatur oleh `vercel.json`.
+2. Buat akun admin lokal melalui http://localhost:5173/login jika belum ada.
+3. Jalankan `npm run login:export`. Hasilnya `.env.vercel.local` berisi email admin, hash kata sandi, dan secret sesi. File ini tidak masuk Git.
+4. Buka Vercel → Project → Settings → Environment Variables. Masukkan ketiga nilai dari file tersebut untuk environment Production. Jangan masukkan nilai placeholder.
+5. Deploy commit terbaru atau redeploy setelah environment disimpan. Buka `/login` pada domain Anda dan masuk dengan akun yang dibuat pada langkah 2.
+
+Jika environment login belum lengkap, halaman login tetap terbuka tetapi akses dashboard dinonaktifkan dengan pesan akun belum disiapkan. Tidak ada pendaftaran admin publik.
+
+Versi Vercel saat ini adalah **pratinjau dengan data contoh**. Upload, perubahan toko, dan penyimpanan token Shopee sengaja dinonaktifkan karena filesystem Function tidak menyediakan penyimpanan permanen untuk data aplikasi. Data lokal tidak disalin ke deployment. Untuk memakai data asli pada Vercel, tambahkan database/object storage serta sesuaikan lapisan penyimpanan lebih dahulu; sekadar mengganti folder ke `/tmp` akan membuat data tidak andal.
+
+## Pemeriksaan
+
+Jalankan `npm test` untuk memeriksa perlindungan dashboard/API, pembuatan akun pertama, penolakan kata sandi salah, CSRF, cookie, logout, pembatasan percobaan login, dan sesi hosting. Pengujian menggunakan folder sementara sehingga tidak mengubah laporan atau akun lokal.
+
 Selama kredensial Shopee belum diisi, dashboard berjalan dalam **mode DEMO** dengan data contoh.
 
 ## Menghubungkan toko asli
