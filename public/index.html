@@ -31,6 +31,7 @@
     <a href="#promosi" data-tab="promosi">Promosi</a>
     <a href="#iklan" data-tab="iklan">Iklan</a>
     <a href="#laporan" data-tab="laporan">Laporan</a>
+    <a href="#affiliate" data-tab="affiliate">Affiliate AMS</a>
     <a href="#toko" data-tab="toko">Kelola toko</a>
   </nav>
 
@@ -187,6 +188,43 @@
       <div class="card">
         <div class="card-head"><h2>File yang sudah di-upload</h2></div>
         <div class="table-wrap"><table id="fileTable"></table></div>
+      </div>
+    </section>
+
+    <section id="tab-affiliate" class="tab" hidden>
+      <div class="note subtle" id="affiliateNotice">Auto invite belum aktif. Endpoint dan izin API undangan AMS belum terverifikasi. Target 1.000 per hari adalah target Anda, bukan kuota Shopee yang sudah dikonfirmasi. Menyiapkan antrean tidak mengirim undangan.</div>
+      <div class="card-head"><label class="control-label">Toko untuk kolaborasi<select id="affiliateShop" class="select"></select></label><p id="affiliateDate" class="muted small"></p></div>
+      <p id="affiliateMessage" class="form-message" role="status" aria-live="polite"></p>
+      <div id="affiliateEmpty" class="card" hidden><h2>Daftarkan toko terlebih dahulu</h2><p class="muted">Pengelolaan affiliate memerlukan toko dari laporan atau API. Toko contoh tidak digunakan untuk menyimpan kandidat.</p><a href="#toko">Buka Kelola toko</a></div>
+      <div id="affiliateWorkspace" hidden>
+        <div class="kpis" id="affiliateSummary"></div>
+        <div class="grid2 affiliate-forms">
+          <section class="card"><h2>Rencana kolaborasi toko</h2><p class="section-description">Produk, komisi dan pesan disimpan sebagai rencana. Perubahan tidak mengubah antrean yang sudah dibuat.</p>
+            <form id="affiliateSettings" class="form">
+              <label>Target antrean per hari<input name="dailyLimit" class="input" type="number" min="1" max="1000" value="1000" required /></label>
+              <label>ID produk Shopee<input name="productIds" class="input" placeholder="Pisahkan beberapa ID produk dengan koma" required /><span class="field-help">Maksimal 20 ID produk dari toko yang dipilih.</span></label>
+              <label>Komisi yang direncanakan (%)<input name="commission" class="input" type="number" min="0.01" max="100" step="0.01" required /></label>
+              <label>Pesan undangan<textarea name="message" class="input" rows="4" maxlength="1000" placeholder="Tulis tawaran kolaborasi untuk kandidat affiliate" required></textarea></label>
+              <div><button class="btn primary" type="submit">Simpan rencana</button></div>
+            </form>
+          </section>
+          <section class="card"><h2>Tambahkan kandidat affiliate</h2><p class="section-description">Masukkan username dari daftar kandidat Anda. Username yang sama tidak ditambahkan ulang pada toko yang sama.</p>
+            <form id="affiliateCandidates" class="form">
+              <label>Username kandidat<textarea name="usernames" class="input" rows="8" maxlength="90000" placeholder="Satu username per baris, tanpa URL profil" required></textarea></label>
+              <p class="muted small">Maksimal 5.000 username sekali tambah. Keberadaan dan kelayakan akun belum diverifikasi oleh Shopee.</p>
+              <div><button class="btn" type="submit">Tambahkan kandidat</button></div>
+            </form>
+          </section>
+        </div>
+        <section class="card"><div class="card-head"><div><h2>Antrean undangan</h2><p class="section-description">Kandidat disiapkan sesuai sisa target harian per toko. Daftar ini belum dikirim ke Shopee.</p></div><div class="daterange"><button class="btn primary" id="affiliatePrepare" type="button">Siapkan antrean hari ini</button><button class="btn" id="affiliateExport" type="button">Unduh antrean CSV</button></div></div>
+          <p class="muted small">Pengiriman otomatis: belum tersedia. Antrean hari sebelumnya tetap tersimpan dan kandidatnya tidak dipilih ulang.</p>
+          <div class="table-wrap" tabindex="0" role="region" aria-label="Antrean affiliate, dapat digeser ke samping"><table id="affiliateQueueTable"></table></div>
+          <div class="pagination"><button class="btn" id="affiliateQueuePrev" type="button">Sebelumnya</button><span id="affiliateQueuePage" class="muted small"></span><button class="btn" id="affiliateQueueNext" type="button">Berikutnya</button></div>
+        </section>
+        <section class="card"><div class="card-head"><h2>Daftar kandidat</h2><label class="control-label">Cari username<input id="affiliateSearch" class="input" type="search" /></label></div>
+          <div class="table-wrap" tabindex="0" role="region" aria-label="Daftar kandidat affiliate, dapat digeser ke samping"><table id="affiliateCandidateTable"></table></div>
+          <div class="pagination"><button class="btn" id="affiliateCandidatePrev" type="button">Sebelumnya</button><span id="affiliateCandidatePage" class="muted small"></span><button class="btn" id="affiliateCandidateNext" type="button">Berikutnya</button></div>
+        </section>
       </div>
     </section>
 

@@ -80,6 +80,16 @@ Untuk aplikasi Test yang menggunakan sandbox baru, host `https://openplatform.sa
 
 Jalankan `npm test` untuk memeriksa perlindungan dashboard/API, pembuatan akun pertama, penolakan kata sandi salah, CSRF, cookie, logout, pembatasan percobaan login, dan sesi hosting. Pengujian menggunakan folder sementara sehingga tidak mengubah laporan atau akun lokal.
 
+## Pengelolaan Affiliate AMS
+
+Menu **Affiliate AMS** menyediakan daftar kandidat dan rencana kolaborasi per toko. Tambahkan username kandidat, simpan ID produk, komisi dan pesan, lalu pilih **Siapkan antrean hari ini**. Target bawaan adalah 1.000 kandidat per toko per hari dan dapat diturunkan. Batas hari mengikuti `DASHBOARD_TZ` (bawaan Asia/Jakarta). Target ini adalah pengaturan pengguna, bukan kuota undangan Shopee yang sudah diverifikasi.
+
+Username dideduplikasi per toko, termasuk normalisasi huruf besar dan awalan @. Kandidat yang sudah masuk antrean tidak dipilih ulang pada hari berikutnya. Pembatalan mengembalikannya menjadi kandidat baru; mengecualikan kandidat mencegahnya masuk antrean. Rencana pada setiap entri antrean disalin saat disiapkan agar perubahan komisi berikutnya tidak mengubah riwayat rencana.
+
+CSV unduhan berisi antrean internal, **bukan format impor AMS yang telah diverifikasi**. Setiap baris menyatakan belum dikirim. Tidak ada API pengiriman, scheduler, retry pengiriman, atau status terkirim otomatis. Endpoint dan izin resmi undangan AMS belum tersedia atau terverifikasi pada akun ini; pengiriman otomatis belum dapat diaktifkan. Setelah API tersedia, pengiriman perlu mengikuti kuota aktual Shopee, idempotensi dan hasil pengiriman yang dikonfirmasi.
+
+Data lokal disimpan di `data/affiliates/workspace.json` dengan izin file 0600, dan dikecualikan dari Git. Pada Vercel, perubahan data dinonaktifkan sampai tersedia penyimpanan permanen. Toko contoh tidak dapat dipakai untuk menyimpan kandidat.
+
 Selama kredensial Shopee belum diisi, dashboard berjalan dalam **mode DEMO** dengan data contoh.
 
 ## Menghubungkan toko asli

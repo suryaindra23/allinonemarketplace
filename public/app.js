@@ -1,4 +1,4 @@
-// Monitor Shopee — dashboard semua subaccount.
+import { createAffiliatePanel } from "./affiliate.js";
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -89,6 +89,7 @@ const state = {
   adsFrom: null,
   adsTo: null,
 };
+const affiliatePanel = createAffiliatePanel({ api });
 
 // Warna mengikuti toko (urutan tetap di daftar toko), bukan peringkat.
 // Lebih dari 8 toko: 7 pertama berwarna, sisanya digabung "Lainnya".
@@ -946,7 +947,7 @@ $("#fileTable").addEventListener("click", async (e) => {
   }
 });
 
-const TABS = ["penjualan", "promosi", "iklan", "laporan", "toko"];
+const TABS = ["penjualan", "promosi", "iklan", "laporan", "affiliate", "toko"];
 const currentTab = () => (TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "penjualan");
 
 function showError(e) {
@@ -962,6 +963,7 @@ const PAGE_COPY = {
   iklan: ["Kinerja iklan", "Tinjau biaya dan hasil iklan sebelum mengatur anggaran toko."],
   laporan: ["Laporan bulanan", "Gabungkan data toko, tinjau biaya iklan, dan unduh rekap Excel."],
   toko: ["Kelola toko", "Periksa sumber data toko dan hubungkan akun melalui otorisasi Shopee."],
+  affiliate: ["Affiliate AMS", "Kelola kandidat dan rencana kolaborasi dengan target hingga 1.000 per toko per hari."],
 };
 function renderWorkspaceStatus() {
   const shops = state.status.shops;
@@ -992,7 +994,7 @@ async function renderCurrent(filterOnly = false) {
     if (a.dataset.tab === tab) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   });
-  $("#filterBar").hidden = tab === "toko";
+  $("#filterBar").hidden = ["toko", "affiliate"].includes(tab);
   const section = $(`#tab-${tab}`);
   section.setAttribute("aria-busy", "true");
   $("#updated").textContent = "Memuat data toko…";
@@ -1006,6 +1008,7 @@ async function renderCurrent(filterOnly = false) {
       else await loadReport();
     }
     if (tab === "toko") renderShops();
+    if (tab === "affiliate") await affiliatePanel.load();
     $("#updated").textContent = `Diperbarui ${new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" })} WIB`;
   } catch (e) {
     $("#updated").textContent = "Pembaruan belum berhasil";

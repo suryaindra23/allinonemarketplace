@@ -12,8 +12,10 @@ import { deleteImport, importFile, listImports, renameImportShop } from "./lib/i
 import { buildReport, reportXlsx } from "./lib/report.js";
 import { addDays, today } from "./lib/time.js";
 import { createAuth } from "./lib/auth.js";
+import { createAffiliateStore } from "./lib/affiliates.js";
 
 const auth = createAuth(config.auth);
+const affiliates = createAffiliateStore({ file: path.join(config.dataDir, "affiliates", "workspace.json"), getShops: () => allShops().shops, today, writable: !config.serverless });
 
 const PUBLIC = path.join(ROOT, "public");
 const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml" };
@@ -48,6 +50,13 @@ function reportParams(q) {
 }
 
 const routes = {
+  "GET /api/affiliates": async (q) => affiliates.list(q.get("shopId")),
+  "POST /api/affiliates/candidates": async (_q, body) => affiliates.add(body),
+  "POST /api/affiliates/settings": async (_q, body) => affiliates.configure(body),
+  "POST /api/affiliates/prepare": async (_q, body) => affiliates.prepare(body),
+  "POST /api/affiliates/candidate": async (_q, body) => affiliates.candidate(body),
+  "POST /api/affiliates/cancel": async (_q, body) => affiliates.cancel(body),
+  "POST /api/affiliates/send": async () => { throw httpError(409, "Auto invite belum aktif. Endpoint dan izin API undangan AMS belum terverifikasi."); },
   "GET /api/status": async () => {
     const { demo, shops } = allShops();
     return {
@@ -265,6 +274,10 @@ export async function handleRequest(req, res) {
       return send(res, 200, reportXlsx(rep), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", {
         "Content-Disposition": `attachment; filename="${name}"`,
       });
+    }
+    if (req.method === "GET" && url.pathname === "/api/affiliates/export") {
+      if (!url.searchParams.get("shopId")) throw httpError(400, "Pilih toko sebelum mengekspor antrean.");
+      return send(res, 200, affiliates.csv(url.searchParams.get("shopId")), "text/csv; charset=utf-8", { "Content-Disposition": 'attachment; filename="Antrean_Affiliate_AMS.csv"' });
     }
 
     const handler = routes[`${req.method} ${url.pathname}`];

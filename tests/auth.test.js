@@ -35,7 +35,7 @@ test("login protects dashboard, reports and writes; logout revokes the local ses
   const post = (url, body, options) => request(url, { method: "POST", body: JSON.stringify(body), ...options });
   assert.equal((await request("/")).status, 302);
   assert.equal((await request("/index.html")).status, 302);
-  for (const endpoint of ["/api/status", "/api/sales", "/api/report", "/api/report.xlsx", "/api/imports"]) assert.equal((await request(endpoint)).status, 401);
+  for (const endpoint of ["/api/status", "/api/sales", "/api/report", "/api/report.xlsx", "/api/imports", "/api/affiliates", "/api/affiliates/export"]) assert.equal((await request(endpoint)).status, 401);
   assert.equal((await request("/login")).status, 200);
   assert.equal((await (await request("/api/session")).json()).needsSetup, true);
   assert.equal((await post("/api/setup", { email: "admin@example.test", password: "short", confirmPassword: "short" })).status, 400);
@@ -53,6 +53,7 @@ test("login protects dashboard, reports and writes; logout revokes the local ses
   for (const endpoint of ["/api/status", "/api/sales?days=7", "/api/promotions", "/api/ads", "/api/report", "/api/report.xlsx", "/api/imports"]) assert.equal((await request(endpoint)).status, 200, endpoint);
   assert.equal((await post("/api/sales/refresh", {}, { headers: { "X-CSRF-Token": "wrong" } })).status, 403);
   assert.equal((await post("/api/sales/refresh", {})).status, 200);
+  assert.equal((await post("/api/affiliates/send", {})).status, 409);
   const csv = "Nama Toko,Bulan,Omset,Pesanan,Biaya Iklan,Penjualan Iklan\nQA Store,Okt 2026,1000000,10,100000,500000";
   const upload = await request("/api/imports/upload?filename=qa-report.csv", { method: "POST", body: csv, headers: { "Content-Type": "text/csv" } });
   assert.equal(upload.status, 200);

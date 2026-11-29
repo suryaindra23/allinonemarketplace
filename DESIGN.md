@@ -10,7 +10,7 @@ Dials: ENERGY 1 / RHYTHM 2 / MOTION 1.
 - Oranye gelap memberi kontras pada tombol utama; oranye muda menyediakan bidang penekanan untuk periode hari ini.
 - Tema terang menjadi bawaan sesuai pilihan pengguna; tema gelap tersedia dan disimpan di browser.
 - Huruf sistem mengikuti perangkat pengguna agar angka, email, dan nama toko mudah dibaca tanpa unduhan font.
-- Navigasi mendatar mempertahankan lima pekerjaan nyata: penjualan, promosi, iklan, laporan, dan pengelolaan toko.
+- Navigasi mendatar memisahkan penjualan, promosi, iklan, laporan, pengelolaan kandidat Affiliate AMS, dan pengelolaan toko.
 - Ringkasan sumber membedakan toko hasil unggahan dan toko API, sehingga keberadaan toko tidak disalahartikan sebagai otorisasi.
 - Pilihan toko ditempatkan dalam disclosure dengan pencarian agar 20 nama toko tidak mendominasi halaman.
 - Grafik diberi ruang terbesar untuk menjawab tren omzet; tabel menyediakan pembandingan nilai per toko.
@@ -23,3 +23,6 @@ Dials: ENERGY 1 / RHYTHM 2 / MOTION 1.
 - Penanda status memuat label sumber atau mode demo; tidak ada badge promosi.
 - Hover dan active merespons tindakan; tidak ada animasi otomatis.
 - Ponsel memakai navigasi yang bisa digeser, dua kolom ringkasan, serta tabel yang dapat digeser dengan keyboard.
+- Affiliate AMS memakai pilihan satu toko agar rencana komisi dan target harian tidak tercampur antar toko.
+- Status antrean affiliate menyatakan belum dikirim; kemampuan pengiriman otomatis tidak ditampilkan sebagai aktif sebelum API undangan tersedia.
+- Tabel kandidat dan antrean memakai halaman 25 baris supaya daftar ribuan kandidat tetap mudah dipindai.

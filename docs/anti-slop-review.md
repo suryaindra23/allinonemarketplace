@@ -83,3 +83,13 @@ Keberhasilan penukaran token Shopee belum diuji karena persetujuan toko belum di
 Perantara callback diperiksa dengan kode QA buatan: tujuan link lokal, penghapusan query sensitif dari address bar, keadaan hasil lengkap/tidak lengkap, tema terang/gelap, dan lebar CSS 320 piksel tanpa overflow. Teks, warna, font dan kontrol memakai sistem desain yang telah diperiksa di atas.
 
 Pratinjau Vercel memakai data contoh, menampilkan keterangan penyimpanan belum diaktifkan, dan memerlukan environment admin untuk login. Arsitektur data berbasis file memerlukan adaptasi penyimpanan untuk memakai data asli pada serverless, sebagaimana dijelaskan di README.
+
+## Tindak lanjut Affiliate AMS
+
+- Hard gate PASS untuk modul pengelolaan lokal: tidak membuat profil atau data affiliate rekaan di workspace pengguna; daftar dimulai kosong. Target 1.000 diberi label target pengguna, bukan kuota terverifikasi. Status antrean selalu belum dikirim.
+- Purpose gate PASS: menggunakan warna, tipografi dan kontrol yang sudah diperiksa; pilihan satu toko memisahkan komisi dan target per toko; tidak menambahkan ikon atau ilustrasi.
+- Liveliness PASS: tetap ENERGY 1 / RHYTHM 2 / MOTION 1; isi berfokus pada rencana, kandidat dan antrean, dengan tabel berhalaman 25 baris.
+- Craftsmanship PASS untuk lingkup pengelolaan lokal: simpan rencana, duplikat username, kecualikan/sertakan kembali, siapkan antrean, batalkan, pencarian tanpa hasil, pagination kedua tabel, ganti toko dan unduh CSV diuji di browser dengan data QA terpisah.
+- Resilience PASS: lebar dokumen 320 sama dengan viewport pada tema terang dan gelap; form input dan fokus terlihat; log browser pada pengujian modul tidak mengandung error runtime.
+- Integritas antrean PASS: pengujian otomatis membuktikan batas 1.000 berlaku terpisah untuk dua toko, bertahan saat store dibuat ulang, dan hanya kandidat yang belum pernah masuk antrean dipilih pada hari berikutnya. Input invalid tidak ditulis, snapshot komisi tetap, dan ekspor melindungi sel teks dari formula CSV.
+- Batas kemampuan: pengiriman otomatis dan penjadwalan belum diimplementasikan karena endpoint/izin AMS belum terverifikasi. Ini tidak dianggap hasil pengujian pengiriman. Tidak ada undangan yang dikirim ke affiliate.

@@ -342,6 +342,16 @@ dialog .control-label { display: flex; margin-top: 20px; }
 }
 .control-label { display: inline-flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); }
 .control-label .select, .control-label input { color: var(--ink); }
+.affiliate-forms .form { margin-top: 24px; }
+.affiliate-forms textarea { resize: vertical; width: 100%; min-height: 100px; }
+#affiliateShop { max-width: 100%; }
+#tab-affiliate > .card-head > label { min-width: 0; max-width: 100%; }
+#affiliateSummary { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+#affiliateMessage { margin: 10px 0 20px; color: var(--ink-2); }
+#affiliateMessage[data-error="true"] { color: var(--down); }
+.pagination { display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
+#affiliateQueueTable td:first-child, #affiliateCandidateTable td:first-child { font-weight: 600; }
+@media (max-width: 760px) { #affiliateSummary { grid-template-columns: repeat(2, minmax(0, 1fr)); } .affiliate-forms input { max-width: 100%; min-width: 0; } }
 .daterange:has(.control-label) { align-items: flex-end; }
 .status, .src { font-size: 12px; }
 @media (prefers-reduced-motion: reduce) {
