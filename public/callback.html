@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Otorisasi toko | All in One Marketplace</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <script src="/theme.js"></script>
+</head>
+<body class="login-page">
+  <header class="login-header"><a class="wordmark" href="/login">All in One<span>Marketplace</span></a><button class="btn" type="button" data-theme-toggle>Mode gelap</button></header>
+  <main class="callback-layout">
+    <section class="login-panel" aria-labelledby="callbackTitle">
+      <p class="eyebrow">Otorisasi Shopee</p>
+      <h1 id="callbackTitle">Selesaikan koneksi toko</h1>
+      <p id="callbackMessage" class="muted" role="status">Memeriksa hasil otorisasi…</p>
+      <div id="callbackActions" hidden>
+        <p>Jalankan dashboard lokal pada komputer yang Anda gunakan untuk memulai otorisasi. Pastikan Anda masih masuk dengan akun admin yang sama.</p>
+        <a id="localCallback" class="btn primary callback-link">Selesaikan di dashboard lokal</a>
+        <p class="login-help">Versi online belum menyimpan token toko. Tombol ini meneruskan hasil otorisasi ke dashboard di komputer Anda. Jika belum berhasil, ulangi proses dari menu Kelola toko di dashboard lokal.</p>
+      </div>
+      <p id="callbackBack" hidden><a href="http://localhost:5173/#toko">Kembali ke dashboard lokal</a></p>
+    </section>
+  </main>
+  <script type="module" src="/callback.js"></script>
+</body>
+</html>

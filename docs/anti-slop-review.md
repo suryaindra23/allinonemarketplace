@@ -78,4 +78,8 @@ Unggah, ubah nama dan hapus melalui UI memakai salinan data di folder sementara.
 
 ## Batas hasil
 
-Keberhasilan penukaran token Shopee belum diuji karena kredensial Test sebelumnya mengembalikan Wrong sign dan callback masih belum dikonfigurasi. Entry point Vercel ditambahkan pada tindak lanjut perbaikan deployment. Pratinjau Vercel memakai data contoh, menampilkan keterangan penyimpanan belum diaktifkan, dan memerlukan environment admin untuk login. Arsitektur data berbasis file memerlukan adaptasi penyimpanan untuk memakai data asli pada serverless, sebagaimana dijelaskan di README.
+Keberhasilan penukaran token Shopee belum diuji karena persetujuan toko belum dilakukan pemiliknya. Tindak lanjut menemukan host sandbox baru berhasil mengarahkan pasangan kredensial Test ke halaman otorisasi Shopee (HTTP 302); selisih jam server adalah nol detik. Callback Vercel kini berfungsi sebagai perantara menuju callback lokal dengan penanda sesi yang sama, tanpa menukar kode atau menyimpan token di serverless.
+
+Perantara callback diperiksa dengan kode QA buatan: tujuan link lokal, penghapusan query sensitif dari address bar, keadaan hasil lengkap/tidak lengkap, tema terang/gelap, dan lebar CSS 320 piksel tanpa overflow. Teks, warna, font dan kontrol memakai sistem desain yang telah diperiksa di atas.
+
+Pratinjau Vercel memakai data contoh, menampilkan keterangan penyimpanan belum diaktifkan, dan memerlukan environment admin untuk login. Arsitektur data berbasis file memerlukan adaptasi penyimpanan untuk memakai data asli pada serverless, sebagaimana dijelaskan di README.

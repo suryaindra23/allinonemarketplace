@@ -72,6 +72,10 @@ Jika environment login belum lengkap, halaman login tetap terbuka tetapi akses d
 
 Versi Vercel saat ini adalah **pratinjau dengan data contoh**. Upload, perubahan toko, dan penyimpanan token Shopee sengaja dinonaktifkan karena filesystem Function tidak menyediakan penyimpanan permanen untuk data aplikasi. Data lokal tidak disalin ke deployment. Untuk memakai data asli pada Vercel, tambahkan database/object storage serta sesuaikan lapisan penyimpanan lebih dahulu; sekadar mengganti folder ke `/tmp` akan membuat data tidak andal.
 
+Callback online `/auth/callback` dapat digunakan sebagai perantara untuk dashboard lokal: mulai otorisasi dari tab Toko lokal, setujui akses di Shopee, lalu pilih **Selesaikan di dashboard lokal** pada halaman tujuan. Halaman perantara tidak menukar kode atau menyimpan token. Penanda sesi harus cocok dengan sesi admin lokal yang memulai proses. Perantara ini menggunakan port lokal bawaan 5173 dan memerlukan browser pada komputer yang sama.
+
+Untuk aplikasi Test yang menggunakan sandbox baru, host `https://openplatform.sandbox.test-stable.shopee.sg` dapat diperlukan sebagai `SHOPEE_HOST`. Cocokkan lingkungan dengan console Shopee; jangan mengganti Partner ID Test ke host Live. Host lama `partner.test-stable.shopeemobile.com` dapat memberikan respons signature berbeda untuk kredensial sandbox baru. Pengujian aplikasi ini berhasil mencapai redirect otorisasi dengan host sandbox baru dan callback domain Vercel yang didaftarkan; persetujuan toko dan penukaran token tetap harus diselesaikan pemilik toko.
+
 ## Pemeriksaan
 
 Jalankan `npm test` untuk memeriksa perlindungan dashboard/API, pembuatan akun pertama, penolakan kata sandi salah, CSRF, cookie, logout, pembatasan percobaan login, dan sesi hosting. Pengujian menggunakan folder sementara sehingga tidak mengubah laporan atau akun lokal.

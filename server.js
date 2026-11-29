@@ -207,6 +207,10 @@ export async function handleRequest(req, res) {
   res.setHeader("Referrer-Policy", "same-origin");
   res.setHeader("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'");
   try {
+    if (config.serverless && req.method === "GET" && url.pathname === "/auth/callback") {
+      res.setHeader("Referrer-Policy", "no-referrer");
+      return send(res, 200, fs.readFileSync(path.join(PUBLIC, "callback.html")), MIME[".html"]);
+    }
     const current = auth.session(req);
     if (req.method === "GET" && url.pathname === "/api/session") return send(res, 200, auth.status(req));
     if (req.method === "POST") {
@@ -218,7 +222,7 @@ export async function handleRequest(req, res) {
         return send(res, 200, url.pathname === "/api/setup" ? await auth.setup(req, res, body) : await auth.login(req, res, body));
       }
     }
-    const publicFiles = ["/login", "/login.html", "/login.js", "/styles.css", "/theme.js", "/favicon.svg"];
+    const publicFiles = ["/login", "/login.html", "/login.js", "/callback.js", "/styles.css", "/theme.js", "/favicon.svg"];
     if (!current && !publicFiles.includes(url.pathname)) {
       if (url.pathname.startsWith("/api/")) return send(res, 401, { error: "Silakan masuk untuk membuka data toko." });
       res.writeHead(302, { Location: "/login" });

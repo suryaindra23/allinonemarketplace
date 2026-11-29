@@ -45,6 +45,11 @@ test("Vercel handler includes login assets, accepts parsed bodies and blocks tem
   assert.equal(login.status, 200);
   assert.match(await login.text(), /Masuk ke ruang kerja/);
   for (const asset of ["/styles.css", "/theme.js", "/login.js"]) assert.equal((await request(asset)).status, 200);
+  const callback = await request("/auth/callback?code=sample&shop_id=1&state=" + "a".repeat(48));
+  assert.equal(callback.status, 200);
+  assert.equal(callback.headers.get("referrer-policy"), "no-referrer");
+  assert.match(await callback.text(), /Selesaikan di dashboard lokal/);
+  assert.equal((await request("/callback.js")).status, 200);
   assert.equal((await request("/api/status")).status, 401);
   const response = await request("/api/login", { method: "POST", body: JSON.stringify({ email: "qa@example.test", password: "Test hosted passphrase" }) });
   assert.equal(response.status, 200);
