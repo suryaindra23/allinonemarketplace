@@ -23,7 +23,7 @@ test("Vercel handler includes login assets, accepts parsed bodies and blocks tem
   `;
   const child = spawn(process.execPath, ["--input-type=module", "-e", script], {
     cwd: new URL("..", import.meta.url),
-    env: { ...process.env, VERCEL: "1", NODE_ENV: "production", DEMO: "true", MCPSHOPEE_DIR: temp, DASHBOARD_DATA_DIR: temp,
+    env: { ...process.env, SHOPEE_APP_TYPE: "seller", DATABASE_URL: "", POSTGRES_URL: "", VERCEL: "1", NODE_ENV: "production", DEMO: "true", MCPSHOPEE_DIR: temp, DASHBOARD_DATA_DIR: temp,
       DASHBOARD_ADMIN_EMAIL: "qa@example.test", DASHBOARD_PASSWORD_HASH: await passwordHash("Test hosted passphrase"), DASHBOARD_SESSION_SECRET: "s".repeat(64) },
     stdio: ["ignore", "pipe", "pipe"],
   });

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Analisis penjualan brand melalui Shopee Brand Portal.">
+  <title>Analisis Brand | All in One Marketplace</title>
+  <link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/brand.css">
+  <script src="/theme.js"></script><script src="/brand.js" defer></script>
+</head>
+<body class="brand-app">
+  <a class="skip-link" href="#brandMain">Langsung ke analisis brand</a>
+  <header class="top"><a class="wordmark" href="/#sales">All in One<span>Brand Analytics</span></a><div class="top-actions"><span id="accountEmail" class="session-email"></span><button class="btn" data-theme-toggle aria-pressed="false">Mode gelap</button><button class="btn" id="brandLogout">Keluar</button></div></header>
+  <div class="brand-shell">
+    <aside class="brand-sidebar"><p class="sidebar-caption">Brand Portal Service</p><nav aria-label="Menu analisis brand"><a href="#sales" id="navSales">Performa penjualan</a><a href="#connections" id="navConnections">Koneksi brand</a></nav><p class="sidebar-help">Data melalui otorisasi administrator Brand Portal.</p><a href="https://brandportal.shopee.com/seller/insights/sales/brand" target="_blank" rel="noopener">Buka Shopee Brand Portal</a></aside>
+    <main id="brandMain" tabindex="-1">
+      <div class="brand-title"><div><p class="sidebar-caption">Sales Performance</p><h1 id="brandTitle">Analisis penjualan brand</h1><p id="brandDescription">Bandingkan hasil penjualan dengan periode sebelumnya.</p></div><button class="btn" id="exportBrand" disabled>Unduh CSV</button></div>
+      <p id="brandMessage" role="status" aria-live="polite" hidden></p>
+      <section id="salesPanel" aria-label="Performa penjualan">
+        <form class="brand-filters" id="brandFilters"><label>Brand / principal<select id="principalSelect" class="input"><option value="">Belum terhubung</option></select></label><label>Wilayah<select id="brandRegion" class="input"><option value="ID">Indonesia</option><option value="SG">Singapura</option><option value="MY">Malaysia</option><option value="TH">Thailand</option><option value="TW">Taiwan</option><option value="PH">Filipina</option><option value="VN">Vietnam</option><option value="BR">Brasil</option></select></label><label>Periode<select id="brandPeriod" class="input"><option value="7">7 hari terakhir</option><option value="30">30 hari terakhir</option><option value="90">90 hari terakhir</option></select></label><label>Mata uang<select id="brandCurrency" class="input"><option value="LOCAL">Mata uang lokal</option><option value="USD">USD</option></select></label><button class="btn primary" id="applyBrand" type="submit">Terapkan</button></form>
+        <p id="brandDates" class="muted small">Data tersedia sampai hari sebelumnya (GMT+7).</p>
+        <div id="brandEmpty" class="brand-empty" hidden><h2>Hubungkan Brand Portal Anda</h2><p>Setujui akses dengan akun administrator untuk memuat penjualan, pesanan, dan performa produk.</p><a class="btn primary" href="#connections">Hubungkan brand</a></div>
+        <div id="brandResults" hidden>
+          <section aria-labelledby="metricsTitle"><h2 id="metricsTitle">Metrik utama</h2><div id="brandMetrics" class="brand-metrics"></div></section>
+          <section class="card brand-comparison" aria-labelledby="comparisonTitle"><div class="card-head"><div><h2 id="comparisonTitle">Bagaimana hasil dibanding periode sebelumnya?</h2><p class="muted small">Nilai aktual pada dua periode dengan durasi sama.</p></div><label>Metrik<select class="input" id="comparisonMetric"><option value="sales">Penjualan</option><option value="orders">Pesanan</option><option value="units_sold">Unit terjual</option></select></label></div><div id="brandComparison"></div></section>
+          <section class="card"><div class="card-head"><h2>Rincian penjualan per wilayah</h2><span id="brandUpdated" class="muted small"></span></div><div class="brand-table" tabindex="0" role="region" aria-label="Rincian wilayah, dapat digeser"><table id="brandRegionTable"></table></div></section>
+          <p class="brand-definition muted small">Definisi Gross Data mengikuti Brand Portal: penjualan mencakup pesanan belum dibayar, dibatalkan, dan retur/refund. Pengunjung unik tidak dijumlahkan antarperiode. Metrik yang tidak dikembalikan API ditandai —.</p>
+        </div>
+      </section>
+      <section id="connectionsPanel" hidden aria-label="Koneksi Brand Portal"><div class="card"><h2>Principal terhubung</h2><p class="muted">Principal adalah identitas brand yang mendapat akses melalui administrator Brand Portal.</p><ul id="principalList" class="principal-list"></ul></div><div class="card"><h2>Hubungkan akun Brand Portal</h2><ol class="steps"><li>Buka halaman otorisasi dengan tombol di bawah.</li><li>Login sebagai administrator Brand Portal dan pilih principal yang akan dibagikan.</li><li>Setujui akses. Anda akan kembali ke dashboard ini secara otomatis.</li></ol><p id="principalEnvironment" class="muted"></p><button id="connectPrincipal" class="btn primary">Otorisasi Brand Portal</button><p class="muted small">Gunakan aplikasi Shopee bertipe Brand Portal Service. Akun Seller In House memakai alur otorisasi yang berbeda.</p></div></section>
+    </main>
+  </div>
+</body></html>

@@ -107,3 +107,7 @@ Pratinjau Vercel memakai data contoh, menampilkan keterangan penyimpanan belum d
 ## Koneksi toko online — 1 Desember 2026
 
 Status penyimpanan membedakan koneksi toko PostgreSQL dari upload laporan, affiliate dan aturan iklan yang masih lokal. Toko kosong tidak diganti data contoh bila database aktif. Tombol otorisasi mengikuti kesiapan konfigurasi; nama variabel yang belum tersedia ditampilkan tanpa nilai secret. Perubahan mempertahankan layout dan arah visual pada DESIGN.md.
+
+## Model Brand Portal — 1 Desember 2026
+
+Arah visual tetap terang, rapi, oranye; ENERGY 1 / RHYTHM 2 / MOTION 1. Referensi Brand Dashboard dipakai untuk susunan filter dan sembilan metrik. Empty state, menu koneksi, dan reflow diperiksa pada desktop dan viewport 390 × 844. Nilai berasal dari API, belum ada data principal live sebelum otorisasi. Perbandingan agregat tidak diberi label tren harian; unit mata uang dipertahankan. Kontrol filter, navigasi, otorisasi, tema dan CSV memiliki fungsi. Pengujian callback, signature principal, isolasi scope dan rollback PostgreSQL lulus. Gate: tidak ada metrik contoh tersamar, tombol pengisi, dekorasi tanpa fungsi, atau perubahan arah visual.

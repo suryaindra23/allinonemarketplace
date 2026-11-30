@@ -131,3 +131,22 @@ Kredensial dan daftar toko dipakai bersama dengan server MCP di `~/mcpshopee`. T
 - Riwayat 1 tahun diambil sekali saat pertama dibuka (bisa beberapa menit untuk toko yang ramai), lalu disimpan di `data/cache/`. Hari-hari terbaru diperbarui setiap 10 menit, sedangkan order yang lebih lama dari 14 hari dianggap final.
 - Jika suatu izin API belum aktif, errornya ditampilkan per jenis data dan bagian lain tetap jalan.
 - Server hanya mendengarkan di `127.0.0.1`, jadi token toko tidak terbuka ke jaringan.
+
+
+## Mode Brand Portal Service
+
+Set `SHOPEE_APP_TYPE=brand_portal` untuk mengaktifkan dashboard analisis brand. Gunakan Partner ID dan Partner Key aplikasi **Brand Portal Service**, bukan Seller In House. Mode seller tetap tersedia dengan `SHOPEE_APP_TYPE=seller`.
+
+Alur resmi: [Brand Portal Service API Integration Guide](https://open.shopee.com/developer-guide/733).
+
+- Otorisasi memakai `auth_type=principal`. Administrator Brand Portal menyetujui akses dan callback menerima `code` serta `state`; `shop_id` tidak diperlukan.
+- Penukaran kode menerima `principal_id_list`. Seluruh principal dan token terenkripsi disimpan dalam satu transaksi. Refresh memakai `principal_id`, dengan row lock PostgreSQL.
+- Pada PostgreSQL, scope environment memakai `live:principal`/`test:principal` sehingga token seller dan principal tidak tercampur. Kolom internal `shop_id` pada tabel koneksi menyimpan ID resource (principal ID dalam mode ini); metadata memuat `principalId`.
+- Lokal: data di `data/brandportal/<partner-id>-<lingkungan>.json`, token terenkripsi AES-256-GCM, izin file 0600. Isi `SHOPEE_TOKEN_ENCRYPTION_KEY` minimal 32 karakter, atau `DASHBOARD_SESSION_SECRET`. Jangan mengganti kunci setelah koneksi disimpan kecuali siap mengotorisasi ulang.
+- Penjualan memakai POST `/api/v2/principal/get_principal_sales_performance_detail`, `principal_id` dan signature principal. Filter: wilayah, mata uang lokal/USD, periode 7/30/90 hari, timezone GMT+7. Periode berakhir kemarin dan dibandingkan dengan periode sebelumnya yang sama panjang.
+- Metrik: sales, orders, units sold, average basket size, items per order, average selling price, product views, unique visitors, item conversion rate. Nilai yang hilang ditampilkan sebagai tidak tersedia; mata uang berbeda tidak dijumlahkan.
+- Gross Data mengikuti definisi API Brand Portal, termasuk pesanan belum dibayar, batal, dan retur/refund. Data dapat terlambat tersedia; error Shopee ditampilkan tanpa menggantinya dengan nol.
+- Grafik membandingkan dua periode, bukan mengklaim tren harian dari respons agregat. Rincian ditampilkan per wilayah; ekspor CSV berisi metrik yang benar-benar tersedia.
+- Endpoint operasional seller, pengiriman undangan AMS, dan perubahan iklan tidak dijalankan menggunakan token principal. API Brand Portal untuk affiliate/live/video memerlukan implementasi analisis tersendiri.
+
+Pengujian: `npm test`. Untuk uji PostgreSQL nyata, gunakan database khusus pengujian: `TEST_DATABASE_URL=... node --test tests/postgres-shop-store.test.js`. Tes membersihkan data uji, jangan menunjuk database produksi.

@@ -28,3 +28,12 @@ Dials: ENERGY 1 / RHYTHM 2 / MOTION 1.
 - Tabel kandidat dan antrean memakai halaman 25 baris supaya daftar ribuan kandidat tetap mudah dipindai.
 - Evaluasi iklan berada pada tab Iklan, dengan aturan per toko, temuan dan rencana persetujuan dipisahkan agar rencana tidak terbaca sebagai perubahan yang sudah dijalankan.
 - ROAS 9 dan ketiadaan batas biaya berasal dari jawaban pengguna; bidang peringatan biaya tetap kosong dan minimum evaluasi 0.
+
+## Analisis Brand Portal
+
+- Pengguna memilih model dashboard analisis brand beserta integrasi Brand Portal pada 1 Desember 2026, dengan referensi Brand Dashboard Shopee.
+- Sidebar dua tujuan memisahkan analisis penjualan dan koneksi principal; pada ponsel menjadi navigasi mendatar.
+- Sembilan metrik mengikuti kelompok metrik referensi; penjualan ditekankan dengan bidang oranye muda, delapan metrik lain setara.
+- Grafik horizontal membandingkan dua periode agregat karena API mengembalikan ringkasan periode, bukan seri harian.
+- Rincian menggunakan dimensi wilayah yang tersedia pada API principal; identitas brand tidak ditebak dari nama toko atau principal ID.
+- Sebelum otorisasi, tampilkan tindakan menghubungkan Brand Portal tanpa angka contoh. Ekspor dinonaktifkan sampai ringkasan tersedia.
