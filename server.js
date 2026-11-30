@@ -14,6 +14,7 @@ import { addDays, today } from "./lib/time.js";
 import { createAuth } from "./lib/auth.js";
 import { createAffiliateStore } from "./lib/affiliates.js";
 import { createAdsReviewService } from "./lib/ads-review.js";
+import { withOnlineShops } from "./lib/online-shops.js";
 
 const auth = createAuth(config.auth);
 const affiliates = createAffiliateStore({ file: path.join(config.dataDir, "affiliates", "workspace.json"), getShops: () => allShops().shops, today, writable: !config.serverless });
@@ -75,6 +76,15 @@ const routes = {
       environment: config.shopee.host.includes("test") ? "Test" : "Live",
       callbackConfigured: Boolean(config.shopee.redirectUrl && !config.shopee.redirectUrl.includes("example.com")),
       storageWritable: !config.serverless,
+      shopConnectionsWritable: !config.serverless || config.onlineShopsEnabled,
+      onlineShopsEnabled: config.onlineShopsEnabled,
+      missingConnectionSettings: config.serverless ? [
+        ...(!config.database.url ? ["DATABASE_URL atau POSTGRES_URL"] : []),
+        ...(config.database.encryptionKey.length < 32 ? ["DASHBOARD_SESSION_SECRET atau SHOPEE_TOKEN_ENCRYPTION_KEY (minimal 32 karakter)"] : []),
+        ...(!config.shopee.partnerId ? ["SHOPEE_PARTNER_ID"] : []),
+        ...(!config.shopee.partnerKey ? ["SHOPEE_PARTNER_KEY"] : []),
+        ...(config.shopee.redirectUrl.includes("example.com") ? ["SHOPEE_REDIRECT_URL"] : []),
+      ] : [],
     };
   },
 
@@ -100,7 +110,7 @@ const routes = {
 
   "POST /api/sales/refresh": async () => {
     const { shops } = allShops();
-    shops.filter((s) => s.source === "api").forEach((s) => invalidateRecent(s, 2));
+    await Promise.all(shops.filter((s) => s.source === "api").map((s) => invalidateRecent(s, 2)));
     memo.clear();
     return { ok: true };
   },
@@ -179,7 +189,7 @@ const routes = {
       code ??= u.searchParams.get("code");
       shop_id ??= u.searchParams.get("shop_id");
     }
-    if (!code || !shop_id) throw httpError(400, "URL redirect harus berisi code dan shop_id.");
+    if (!code || !Number.isSafeInteger(Number(shop_id)) || Number(shop_id) <= 0) throw httpError(400, "URL redirect harus berisi code dan shop_id yang valid.");
     const shop = await exchangeCode(code, Number(shop_id), name?.trim() || undefined);
     return { shop: label(shop) };
   },
@@ -187,7 +197,7 @@ const routes = {
   "POST /api/shops/rename": async (_q, body) => {
     if (!body.id || !body.name?.trim()) throw httpError(400, "id dan name wajib diisi");
     const imp = renameImportShop(body.id, body.name.trim());
-    return { shop: label(imp ?? renameShop(body.id, body.name.trim())) };
+    return { shop: label(imp ?? await renameShop(body.id, body.name.trim())) };
   },
 };
 
@@ -223,7 +233,7 @@ export async function handleRequest(req, res) {
   res.setHeader("Referrer-Policy", "same-origin");
   res.setHeader("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'");
   try {
-    if (config.serverless && req.method === "GET" && url.pathname === "/auth/callback") {
+    if (config.serverless && !config.onlineShopsEnabled && req.method === "GET" && url.pathname === "/auth/callback") {
       res.setHeader("Referrer-Policy", "no-referrer");
       return send(res, 200, fs.readFileSync(path.join(PUBLIC, "callback.html")), MIME[".html"]);
     }
@@ -250,14 +260,16 @@ export async function handleRequest(req, res) {
       if (current) { res.writeHead(302, { Location: "/" }); return res.end(); }
       return send(res, 200, fs.readFileSync(path.join(PUBLIC, "login.html")), MIME[".html"]);
     }
-    const storedWrites = ["/api/imports/upload", "/api/imports/delete", "/api/shops/rename", "/api/auth/connect", "/api/auth/url", "/auth/callback"];
+    const inDataContext = (fn) => url.pathname.startsWith("/api/") || url.pathname === "/auth/callback" ? withOnlineShops(fn) : fn();
+    return await inDataContext(async () => {
+    const storedWrites = ["/api/imports/upload", "/api/imports/delete", ...(!config.onlineShopsEnabled ? ["/api/shops/rename", "/api/auth/connect", "/api/auth/url", "/auth/callback"] : [])];
     if (config.serverless && storedWrites.includes(url.pathname)) throw httpError(503, "Penyimpanan permanen belum diaktifkan pada versi online. Gunakan dashboard lokal untuk laporan dan koneksi toko.");
     // Redirect otorisasi Shopee (jika SHOPEE_REDIRECT_URL diarahkan ke dashboard ini).
     if (url.pathname === "/auth/callback") {
       if (url.searchParams.get("state") !== current.csrf) throw httpError(403, "Otorisasi tidak sesuai sesi. Buka ulang otorisasi dari tab Toko.");
       const code = url.searchParams.get("code");
       const shopId = Number(url.searchParams.get("shop_id"));
-      if (!code || !shopId) return send(res, 400, "code / shop_id tidak ada di URL", "text/plain; charset=utf-8");
+      if (!code || !Number.isSafeInteger(shopId) || shopId <= 0) return send(res, 400, "code / shop_id tidak valid di URL", "text/plain; charset=utf-8");
       await exchangeCode(code, shopId);
       res.writeHead(302, { Location: "/?connected=1#toko" });
       return res.end();
@@ -301,6 +313,7 @@ export async function handleRequest(req, res) {
       }
     }
     send(res, 404, { error: "Tidak ditemukan" });
+    });
   } catch (e) {
     if (!e.status) console.error(e);
     send(res, e.status ?? 400, { error: e.message });
@@ -311,13 +324,12 @@ export async function handleRequest(req, res) {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const server = http.createServer(handleRequest);
   server.listen(config.port, "127.0.0.1", () => {
-    const { demo, shops } = allShops();
     console.log(`Dashboard Shopee: http://localhost:${server.address().port}`);
-    console.log(demo ? "Mode DEMO (belum ada toko dari API maupun laporan upload)" : `${shops.length} toko`);
+    withOnlineShops(() => { const { demo, shops } = allShops(); console.log(demo ? "Mode DEMO (belum ada toko dari API maupun laporan upload)" : `${shops.length} toko`); }).catch((error) => console.error(error.message));
   });
   if (!config.serverless) {
-    const timer = setInterval(() => adsReview.runDue().catch((error) => console.error("Evaluasi iklan:", error.message)), 60_000);
+    const timer = setInterval(() => withOnlineShops(() => adsReview.runDue()).catch((error) => console.error("Evaluasi iklan:", error.message)), 60_000);
     timer.unref();
-    adsReview.runDue().catch((error) => console.error("Evaluasi iklan:", error.message));
+    withOnlineShops(() => adsReview.runDue()).catch((error) => console.error("Evaluasi iklan:", error.message));
   }
 }

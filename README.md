@@ -29,7 +29,7 @@ Kalau file baru periodenya tumpang tindih dengan file lama (toko, kanal, dan met
 npm start
 ```
 
-Buka http://localhost:5173. Tidak perlu `npm install` karena dashboard ini tanpa dependensi.
+Buka http://localhost:5173. Jalankan `npm ci` sebelum menjalankan aplikasi untuk memasang dependensi PostgreSQL.
 
 ## Login dashboard
 
@@ -70,7 +70,15 @@ Kode server ini masih menggunakan penyimpanan file untuk laporan, toko, dan toke
 
 Jika environment login belum lengkap, halaman login tetap terbuka tetapi akses dashboard dinonaktifkan dengan pesan akun belum disiapkan. Tidak ada pendaftaran admin publik.
 
-Versi Vercel saat ini adalah **pratinjau dengan data contoh**. Upload, perubahan toko, dan penyimpanan token Shopee sengaja dinonaktifkan karena filesystem Function tidak menyediakan penyimpanan permanen untuk data aplikasi. Data lokal tidak disalin ke deployment. Untuk memakai data asli pada Vercel, tambahkan database/object storage serta sesuaikan lapisan penyimpanan lebih dahulu; sekadar mengganti folder ke `/tmp` akan membuat data tidak andal.
+Koneksi toko pada Vercel mendukung PostgreSQL/Supabase. Selain konfigurasi login, isi environment Production berikut lalu redeploy:
+
+- `DATABASE_URL` atau `POSTGRES_URL`: connection string PostgreSQL dari Supabase (gunakan pooler yang tersedia untuk Vercel).
+- `SHOPEE_PARTNER_ID`, `SHOPEE_PARTNER_KEY`, dan `SHOPEE_HOST`: kredensial dan host dari lingkungan aplikasi Shopee yang sama.
+- `SHOPEE_REDIRECT_URL=https://allinonemarketplace.vercel.app/auth/callback`. Daftarkan domain yang sama di console Shopee.
+- `SHOPEE_TOKEN_ENCRYPTION_KEY`: secret acak minimal 32 karakter. Jika kosong, aplikasi memakai `DASHBOARD_SESSION_SECRET`. Simpan kunci ini tetap: menggantinya mengharuskan toko dihubungkan ulang.
+- Pastikan `DEMO` tidak bernilai `true` untuk menampilkan toko asli.
+
+Aplikasi membuat tabel `marketplace_shopee_connections` dan `marketplace_shopee_sales_cache` secara otomatis; akun database harus memiliki izin membuat tabel. RLS aktif tanpa kebijakan untuk akses browser; gunakan koneksi backend pemilik tabel. Token dienkripsi AES-256-GCM dan refresh diserialkan dengan row lock. Callback menyimpan toko langsung di database sehingga bertahan setelah redeploy. Cache penjualan diperbarui bertahap per jendela tanggal pada permintaan dashboard. Upload laporan, data affiliate, dan aturan evaluasi iklan masih memerlukan penyimpanan produksi tersendiri; fitur tulis tersebut tetap dinonaktifkan di Vercel.
 
 Callback online `/auth/callback` dapat digunakan sebagai perantara untuk dashboard lokal: mulai otorisasi dari tab Toko lokal, setujui akses di Shopee, lalu pilih **Selesaikan di dashboard lokal** pada halaman tujuan. Halaman perantara tidak menukar kode atau menyimpan token. Penanda sesi harus cocok dengan sesi admin lokal yang memulai proses. Perantara ini menggunakan port lokal bawaan 5173 dan memerlukan browser pada komputer yang sama.
 

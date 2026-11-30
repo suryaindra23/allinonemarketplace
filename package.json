@@ -10,5 +10,10 @@
     "login:export": "node scripts/export-vercel-login.js",
     "demo": "DEMO=true node server.js"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "pg": "^8.23.1"
+  }
 }

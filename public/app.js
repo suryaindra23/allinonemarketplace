@@ -684,8 +684,8 @@ function renderShops() {
     : `<tbody><tr><td class="muted">Belum ada toko.</td></tr></tbody>`;
 
   const box = $("#connectBox");
-  if (!st.storageWritable) {
-    box.innerHTML = `<p class="muted">Koneksi toko belum diaktifkan pada pratinjau online. Gunakan dashboard lokal untuk mengotorisasi dan menyimpan data toko.</p>`;
+  if (!st.shopConnectionsWritable) {
+    box.innerHTML = `<p class="muted">Koneksi toko online belum siap. Lengkapi konfigurasi Vercel: ${esc((st.missingConnectionSettings ?? []).join(", "))}. Setelah itu lakukan redeploy.</p>`;
     return;
   }
   if (!st.hasCredentials) {
@@ -700,7 +700,7 @@ function renderShops() {
   }
   box.innerHTML = `
     <ol class="steps">
-      <li>Klik tombol di bawah dan login dengan akun penjual (subaccount) toko yang ingin dihubungkan.</li>
+      <li>Klik tombol di bawah dan login dengan akun penjual yang memiliki akses otorisasi toko.</li>
       <li>Setelah persetujuan, Anda akan kembali ke callback yang didaftarkan. Jika koneksi otomatis belum berhasil, tempel URL tujuan pada formulir di bawah.</li>
       <li>Ulangi untuk setiap toko.</li>
     </ol>
@@ -918,7 +918,7 @@ async function refreshAfterImport() {
   store.set("selectedShops", ids);
   state.sales = state.promo = state.ads = state.report = null;
   $("#modeBadge").hidden = !state.status.demo;
-  $("#demoNote").hidden = !state.status.demo;
+  $("#demoNote").hidden = !state.status.demo && state.status.storageWritable;
   renderShopFilter();
   await Promise.all([loadImports(), loadReport()]);
   renderWorkspaceStatus();
@@ -974,7 +974,7 @@ function renderWorkspaceStatus() {
   $("#workspaceStatus").innerHTML = `<span><strong>${shops.length}</strong> toko ${state.status.demo ? "contoh" : "dalam ruang kerja"}</span><span><strong>${imports}</strong> dari laporan</span><span><strong>${connected}</strong> terhubung API</span><a href="#toko">Kelola sumber data</a>`;
   if (!state.status.storageWritable) {
     $("#demoNote").hidden = false;
-    $("#demoNote").textContent = "Pratinjau online menggunakan data contoh. Penyimpanan laporan dan koneksi toko belum diaktifkan. Gunakan dashboard lokal untuk mengelola data asli.";
+    $("#demoNote").textContent = `${state.status.onlineShopsEnabled ? "Koneksi toko online aktif. Data toko dan token disimpan di database. Upload laporan, pengelolaan affiliate, dan aturan iklan masih tersedia melalui dashboard lokal." : "Koneksi toko online belum siap. Buka Kelola toko untuk melihat konfigurasi yang perlu dilengkapi."}`;
     $("#upFiles").disabled = true;
     $("#upShop").disabled = true;
     $("#drop").setAttribute("aria-disabled", "true");
@@ -1041,7 +1041,7 @@ async function boot() {
   state.sales = state.promo = state.ads = state.report = state.imports = null;
   $("#modeBadge").hidden = !state.status.demo;
   $("#modeBadge").textContent = "DEMO";
-  $("#demoNote").hidden = !state.status.demo;
+  $("#demoNote").hidden = !state.status.demo && state.status.storageWritable;
   setSeg("#salesRange", (x) => Number(x.dataset.days) === state.salesDays);
   setSeg("#adsPreset", (x) => x.dataset.p === state.adsPreset);
   renderShopFilter();

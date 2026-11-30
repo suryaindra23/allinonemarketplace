@@ -103,3 +103,7 @@ Pratinjau Vercel memakai data contoh, menampilkan keterangan penyimpanan belum d
 - Resilience PASS: formulir dan tabel diperiksa pada kedua tema di lebar CSS 320 piksel tanpa overflow; focus field terlihat; log runtime modul kosong.
 - Integritas PASS: tes membuktikan kanal Meta tidak masuk metrik evaluasi, jadwal tidak berjalan berulang sebelum satu jam, periode kampanye berhenti kemarin, data estimasi/missing menahan rekomendasi, impor tidak menghasilkan rencana kampanye, keputusan duplikat dan kedaluwarsa ditolak, serta keputusan selalu applied=false.
 - Batas hasil: tidak ada perubahan bid, anggaran atau status kampanye yang dikirim ke Shopee. Penjadwal memerlukan server lokal berjalan; penjadwal Vercel dan penyimpanan aturan online belum aktif.
+
+## Koneksi toko online — 1 Desember 2026
+
+Status penyimpanan membedakan koneksi toko PostgreSQL dari upload laporan, affiliate dan aturan iklan yang masih lokal. Toko kosong tidak diganti data contoh bila database aktif. Tombol otorisasi mengikuti kesiapan konfigurasi; nama variabel yang belum tersedia ditampilkan tanpa nilai secret. Perubahan mempertahankan layout dan arah visual pada DESIGN.md.
