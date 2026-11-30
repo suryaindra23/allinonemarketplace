@@ -108,6 +108,8 @@ Selama kredensial Shopee belum diisi, dashboard berjalan dalam **mode DEMO** den
 
 ## Menghubungkan toko asli
 
+Tautan otorisasi menggunakan `/auth` pada Shopee Open Platform dengan `auth_type=seller`, `response_type=code` dan penanda sesi `state`. Signature HMAC tetap digunakan untuk panggilan API dan penukaran token. Perubahan format tautan tidak menjamin perbaikan pesan `no supported resources available`: pesan tersebut muncul pada sisi Shopee dan memerlukan pemeriksaan akun penjual, hak akses toko, jenis aplikasi dan cakupannya jika tetap terjadi setelah login.
+
 Kredensial dan daftar toko dipakai bersama dengan server MCP di `~/mcpshopee`. Toko yang terhubung lewat dashboard ini juga muncul di MCP, begitu pula sebaliknya.
 
 1. Di [open.shopee.com](https://open.shopee.com), buat App lalu aktifkan izin **Order**, **Discount / Voucher / Bundle / Add-on / Shop Flash Sale**, dan **Ads**.
