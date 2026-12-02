@@ -131,3 +131,5 @@ Kredensial dan daftar toko dipakai bersama dengan server MCP di `~/mcpshopee`. T
 - Riwayat 1 tahun diambil sekali saat pertama dibuka (bisa beberapa menit untuk toko yang ramai), lalu disimpan di `data/cache/`. Hari-hari terbaru diperbarui setiap 10 menit, sedangkan order yang lebih lama dari 14 hari dianggap final.
 - Jika suatu izin API belum aktif, errornya ditampilkan per jenis data dan bagian lain tetap jalan.
 - Server hanya mendengarkan di `127.0.0.1`, jadi token toko tidak terbuka ke jaringan.
+
+Otorisasi akun utama/subaccount: callback menerima `code` dengan `main_account_id`, `shop_id`, atau kode saja sesuai respons Shopee. Aplikasi menukar kode satu kali dan menyimpan seluruh `shop_id_list` dalam satu operasi PostgreSQL. Pengambilan nama toko dibatasi waktunya; token tetap tersimpan bila nama belum berhasil diambil. Parameter `auth_code` pada halaman login internal Shopee bukan kode penukaran token aplikasi. Selesaikan pemilihan toko dan **Confirm Authorization** sebelum kembali ke dashboard.

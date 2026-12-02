@@ -3,7 +3,7 @@ import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { config, hasCredentials, ROOT } from "./lib/config.js";
-import { authUrl, exchangeCode, renameShop } from "./lib/shopee.js";
+import { authUrl, exchangeAuthorization, renameShop } from "./lib/shopee.js";
 import { invalidateRecent } from "./lib/sales.js";
 import { getPromotions } from "./lib/promotions.js";
 import { demoPromotions } from "./lib/demo.js";
@@ -183,15 +183,18 @@ const routes = {
 
   "POST /api/auth/connect": async (_q, body) => {
     if (!hasCredentials()) throw httpError(400, "Partner ID / Key belum diisi.");
-    let { code, shop_id, name, redirect_url } = body;
+    let { code, shop_id, main_account_id, name, redirect_url } = body;
     if (redirect_url) {
       const u = new URL(redirect_url);
       code ??= u.searchParams.get("code");
       shop_id ??= u.searchParams.get("shop_id");
+      main_account_id ??= u.searchParams.get("main_account_id");
     }
-    if (!code || !Number.isSafeInteger(Number(shop_id)) || Number(shop_id) <= 0) throw httpError(400, "URL redirect harus berisi code dan shop_id yang valid.");
-    const shop = await exchangeCode(code, Number(shop_id), name?.trim() || undefined);
-    return { shop: label(shop) };
+    const shopId = shop_id ? Number(shop_id) : undefined;
+    const mainAccountId = main_account_id ? Number(main_account_id) : undefined;
+    if (typeof code !== "string" || !code.trim() || code.length > 2048 || [shopId, mainAccountId].some((id) => id !== undefined && (!Number.isSafeInteger(id) || id <= 0))) throw httpError(400, "Kode otorisasi atau identitas toko/akun utama tidak valid.");
+    const shops = await exchangeAuthorization({ code, shopId, mainAccountId, name: name?.trim() || undefined });
+    return { shop: label(shops[0]), shops: shops.map(label) };
   },
 
   "POST /api/shops/rename": async (_q, body) => {
@@ -268,9 +271,10 @@ export async function handleRequest(req, res) {
     if (url.pathname === "/auth/callback") {
       if (url.searchParams.get("state") !== current.csrf) throw httpError(403, "Otorisasi tidak sesuai sesi. Buka ulang otorisasi dari tab Toko.");
       const code = url.searchParams.get("code");
-      const shopId = Number(url.searchParams.get("shop_id"));
-      if (!code || !Number.isSafeInteger(shopId) || shopId <= 0) return send(res, 400, "code / shop_id tidak valid di URL", "text/plain; charset=utf-8");
-      await exchangeCode(code, shopId);
+      const shopId = url.searchParams.has("shop_id") ? Number(url.searchParams.get("shop_id")) : undefined;
+      const mainAccountId = url.searchParams.has("main_account_id") ? Number(url.searchParams.get("main_account_id")) : undefined;
+      if (typeof code !== "string" || !code.trim() || code.length > 2048 || [shopId, mainAccountId].some((id) => id !== undefined && (!Number.isSafeInteger(id) || id <= 0))) return send(res, 400, "Otorisasi belum lengkap. Mulai dari Kelola toko, pilih toko di Shopee, lalu tekan Confirm Authorization.", "text/plain; charset=utf-8");
+      await exchangeAuthorization({ code, shopId, mainAccountId });
       res.writeHead(302, { Location: "/?connected=1#toko" });
       return res.end();
     }

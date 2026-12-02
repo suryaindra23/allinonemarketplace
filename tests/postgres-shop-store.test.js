@@ -28,6 +28,10 @@ test("PostgreSQL persists shops, isolates environments and serializes token refr
   const shop = { id: "shopee-42", shopId: 42, platform: "shopee", name: "Test shop" };
   await store.connect(shop, { accessToken: "expired", refreshToken: "single-use-refresh", expiresAt: 0 });
   const secondInstance = createPostgresShopStore(options);
+  await store.connectMany([{ ...shop, shopId: 50 }, { ...shop, shopId: 51 }], { accessToken: "access", refreshToken: "refresh", expiresAt: Date.now() + 3600000 });
+  await assert.rejects(() => store.connectMany([{ ...shop, shopId: 52 }, { ...shop, shopId: "invalid" }], { accessToken: "access" }));
+  assert.equal((await store.list()).length, 3);
+  await pool.query("DELETE FROM marketplace_shopee_connections WHERE partner_id=$1 AND shop_id IN (50,51)", [partnerId]);
   assert.deepEqual(await secondInstance.list(), [shop]);
   assert.deepEqual(await createPostgresShopStore({ ...options, environment: "test" }).list(), []);
   let refreshes = 0;
@@ -61,7 +65,13 @@ test("hosted callback connects a real shop through the PostgreSQL adapter", { sk
   globalThis.fetch = async (url, options) => {
     const endpoint = new URL(url);
     if (endpoint.hostname.includes("shopee")) {
-      if (endpoint.pathname === "/api/v2/auth/token/get") return Response.json({ access_token: "private-access", refresh_token: "private-refresh", expire_in: 14400 });
+      if (endpoint.pathname === "/api/v2/auth/token/get") {
+        const body = JSON.parse(options.body);
+        if (body.code === "main-test") { assert.equal(body.main_account_id, 77); assert.equal(body.shop_id, undefined); }
+        if (body.code === "code-only") { assert.equal(body.shop_id, undefined); assert.equal(body.main_account_id, undefined); }
+        return Response.json({ access_token: "private-access", refresh_token: "private-refresh", expire_in: 14400,
+          ...(body.code === "main-test" ? { shop_id_list: [43, 44, 43] } : body.code === "code-only" ? { shop_id_list: [45] } : {}) });
+      }
       if (endpoint.pathname === "/api/v2/shop/get_shop_info") return Response.json({ response: { shop_name: "Connected online" } });
       throw new Error("Unexpected Shopee request");
     }
@@ -93,5 +103,14 @@ test("hosted callback connects a real shop through the PostgreSQL adapter", { sk
   status = await (await request("/api/status")).json();
   assert.equal(status.shops.length, 1); assert.equal(status.shops[0].name, "Connected online");
   assert.ok(!JSON.stringify(status).includes("private-access"));
+  assert.equal((await request("/auth/callback?code=main-test&main_account_id=77&state=" + csrf)).status, 302);
+  status = await (await request("/api/status")).json();
+  assert.equal(status.shops.length, 3);
+  assert.equal((await request("/auth/callback?code=code-only&state=" + csrf)).status, 302);
+  status = await (await request("/api/status")).json();
+  assert.equal(status.shops.length, 4);
+  assert.equal((await request("/auth/callback?auth_code=not-an-api-code&state=" + csrf)).status, 400);
+  assert.equal((await request("/auth/callback?code=test&main_account_id=-1&state=" + csrf)).status, 400);
+  assert.equal((await request("/auth/callback?code=test&main_account_id=77&state=wrong")).status, 403);
   assert.equal((await request("/api/imports/upload", { method: "POST", body: "{}" })).status, 503);
 });
