@@ -77,6 +77,7 @@ async function api(path, opts) {
 // ---------- state ----------
 
 const state = {
+  ready: false,
   session: null,
   status: null,
   selected: new Set(),
@@ -1017,6 +1018,7 @@ function renderWorkspaceStatus() {
 }
 
 async function renderCurrent(filterOnly = false) {
+  if (!state.ready) return;
   const tab = currentTab();
   $("#pageTitle").textContent = PAGE_COPY[tab][0];
   $("#pageDescription").textContent = PAGE_COPY[tab][1];
@@ -1064,6 +1066,7 @@ $("#currencyFilter").addEventListener("change", () => {
   store.set("selectedShops", [...state.selected]); resetLoadedData(); renderShopFilter(); renderCurrent();
 });
 async function boot() {
+  state.ready = false;
   if (!state.session) {
     state.session = await api("/api/session");
     if (!state.session.authenticated) return location.replace("/login");
@@ -1090,11 +1093,12 @@ async function boot() {
   setSeg("#salesRange", (x) => Number(x.dataset.days) === state.salesDays);
   setSeg("#adsPreset", (x) => x.dataset.p === state.adsPreset);
   renderShopFilter();
+  state.ready = true;
   await renderCurrent();
 }
 
 window.addEventListener("hashchange", () => { clearTimeout(salesPoll); salesRequest++; renderCurrent(true); });
-document.addEventListener("visibilitychange", () => { clearTimeout(salesPoll); if (!document.hidden && state.status && currentTab() === "penjualan") loadSales().catch(showError); });
+document.addEventListener("visibilitychange", () => { clearTimeout(salesPoll); if (!document.hidden && state.ready && currentTab() === "penjualan") loadSales().catch(showError); });
 $("#refreshBtn").addEventListener("click", async () => {
   const button = $("#refreshBtn");
   button.disabled = true;
