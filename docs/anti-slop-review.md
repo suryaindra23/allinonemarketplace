@@ -107,3 +107,12 @@ Pratinjau Vercel memakai data contoh, menampilkan keterangan penyimpanan belum d
 ## Koneksi toko online — 1 Desember 2026
 
 Status penyimpanan membedakan koneksi toko PostgreSQL dari upload laporan, affiliate dan aturan iklan yang masih lokal. Toko kosong tidak diganti data contoh bila database aktif. Tombol otorisasi mengikuti kesiapan konfigurasi; nama variabel yang belum tersedia ditampilkan tanpa nilai secret. Perubahan mempertahankan layout dan arah visual pada DESIGN.md.
+
+## Penyesuaian API toko, 2 Desember 2026
+
+- Hard gate PASS untuk perubahan ini: data nyata dari 16 toko tetap terhubung; wilayah ID/TH/MY/PH berasal dari metadata Shopee. Undangan dan perubahan kampanye tidak dinyatakan terkirim/diterapkan. Label mata uang mengikuti sumber; agregasi campuran ditolak oleh tes backend.
+- Purpose gate PASS: memakai kontrol, warna dan tipografi yang sudah ada. Filter mata uang mencegah total lintas negara terbaca sebagai rupiah; tabel akses menyatakan hasil panggilan aktual dan keadaan belum diperiksa.
+- Liveliness PASS: mempertahankan ENERGY 1 / RHYTHM 2 / MOTION 1 pada DESIGN.md, aksen oranye dan hierarki pekerjaan toko, tanpa aset atau animasi baru.
+- Craftsmanship PASS: di produksi, filter IDR/MYR, buka pengaturan evaluasi, pembaruan metadata dan muat status API dijalankan. Data Ads dua toko terpilih serta Ads MYR terbaca. Form affiliate dan aturan online aktif; tidak menambahkan kandidat uji atau mengubah aturan produksi. Operasi tulis, rollback dan konkurensi workspace dibuktikan dengan PostgreSQL 17 terpisah.
+- Resilience PASS: lebar dokumen sama dengan viewport 320 piksel pada tema terang dan gelap; fokus keyboard pada pilihan toko memiliki outline solid. Screenshot desktop memperlihatkan label filter dan ringkasan tanpa tumpang tindih. Log error runtime browser kosong pada pemeriksaan modul.
+- Validasi PASS: 18 tes standar lolos; 2 tes PostgreSQL opsional dijalankan terpisah dan lolos bersama tes enkripsi. Pengujian mencakup cache, batas konkurensi, isolasi toko, mata uang laporan/Excel dan evaluasi online saat panel dibuka. Tidak ada klaim worker/cron produksi berjalan ketika dashboard ditutup.

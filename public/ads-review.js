@@ -1,7 +1,7 @@
 const $ = (selector) => document.querySelector(selector);
 const escape = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
 let currency = "IDR";
-const money = (value) => value == null ? "Belum lengkap" : new Intl.NumberFormat("id-ID", { style: "currency", currency, maximumFractionDigits: 0 }).format(value);
+const money = (value) => value == null ? "Belum lengkap" : new Intl.NumberFormat("id-ID", { style: "currency", currency, maximumFractionDigits: currency === "IDR" ? 0 : 2 }).format(value);
 const ratio = (value) => value == null ? "Belum dapat dihitung" : `${value.toLocaleString("id-ID", { maximumFractionDigits: 2 })}×`;
 
 export function createAdsReviewPanel({ api }) {

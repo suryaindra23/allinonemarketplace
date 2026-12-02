@@ -115,7 +115,14 @@ function seriesFor(ids) {
 const selectedIds = () => state.status.shops.filter((s) => state.selected.has(s.id)).map((s) => s.id);
 const shopsParam = () => selectedIds().join(",") || "_none";
 const availableShops = () => state.status.shops.filter((shop) => (shop.currency || "UNKNOWN") === state.currency);
-function resetLoadedData() { state.sales = state.promo = state.ads = state.report = null; clearTimeout(salesPoll); adsRequest++; }
+function resetLoadedData() {
+  state.sales = state.promo = state.ads = state.report = null;
+  clearTimeout(salesPoll);
+  salesRequest++; promoRequest++; adsRequest++; reportRequest++;
+  for (const id of ["salesTable", "salesChart", "salesLegend", "adsShopTable", "adsCampTable", "adsChart", "roasChart", "adsLegend", "adsErrors", "repMonths", "repShops", "repInsights", "repShopNote"]) $("#" + id).replaceChildren();
+  for (const id of ["salesKpis", "adsKpis", "repStatus"]) $("#" + id).innerHTML = '<div class="empty">Memuat pilihan toko…</div>';
+  $("#syncNote").hidden = true;
+}
 
 // ---------- tooltip ----------
 
