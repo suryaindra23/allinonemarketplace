@@ -41,6 +41,7 @@
   </section>
   <div class="workspace-status" id="workspaceStatus" aria-label="Status sumber data"></div>
   <section class="filter-bar" id="filterBar" aria-label="Pilihan toko">
+    <label class="control-label">Mata uang<select class="input" id="currencyFilter" aria-label="Mata uang toko"></select></label>
     <details id="shopPicker"><summary>Pilih toko <span id="selectedCount"></span></summary>
       <div class="shop-picker-content"><label for="shopSearch">Cari nama toko</label><input id="shopSearch" class="input" type="search" placeholder="Ketik nama atau username toko" /><div class="filters" id="shopFilter"></div><p id="shopSearchEmpty" class="muted" hidden>Tidak ada toko yang cocok dengan pencarian.</p></div>
     </details>
@@ -117,9 +118,9 @@
             <form id="adsReviewSettings" class="review-form">
               <label>Target ROAS<input class="input" name="targetRoas" type="number" min="0.01" max="1000" step="0.01" value="9" required /></label>
               <label>Periode evaluasi<select class="select" name="days"><option value="7">7 hari penuh</option><option value="14">14 hari penuh</option><option value="30">30 hari penuh</option></select></label>
-              <label>Peringatan biaya harian (Rp)<input class="input" name="dailyBudget" type="number" min="1" step="1" placeholder="Tanpa batas" /><span class="field-help">Kosong berarti tanpa batas. Ini peringatan, bukan pengaturan anggaran Shopee.</span></label>
-              <label>Minimum biaya per kampanye (Rp)<input class="input" name="minSpend" type="number" min="0" step="1" value="0" /><span class="field-help">0 berarti tanpa minimum biaya.</span></label>
-              <label class="review-checkbox"><input type="checkbox" name="enabled" /> Evaluasi otomatis setiap 60 menit selama server lokal berjalan</label>
+              <label>Peringatan biaya harian (<span data-review-currency>IDR</span>)<input class="input" name="dailyBudget" type="number" min="0.01" step="0.01" placeholder="Tanpa batas" /><span class="field-help">Kosong berarti tanpa batas. Ini peringatan, bukan pengaturan anggaran Shopee.</span></label>
+              <label>Minimum biaya per kampanye (<span data-review-currency>IDR</span>)<input class="input" name="minSpend" type="number" min="0" step="0.01" value="0" /><span class="field-help">0 berarti tanpa minimum biaya.</span></label>
+              <label class="review-checkbox"><input type="checkbox" name="enabled" /> <span id="adsReviewScheduleLabel">Evaluasi otomatis setiap 60 menit selama server lokal berjalan</span></label>
               <div class="review-actions"><button class="btn primary" type="submit">Simpan aturan</button><button class="btn" type="button" id="adsReviewRun">Evaluasi sekarang</button></div>
             </form>
           </details>
@@ -254,13 +255,14 @@
     <!-- TOKO -->
     <section id="tab-toko" class="tab" hidden>
       <div class="card">
-        <div class="card-head"><h2>Toko terhubung</h2></div>
+        <div class="card-head"><h2>Toko terhubung</h2><button class="btn" id="refreshShopMetadata" type="button">Perbarui info toko</button></div>
         <div class="table-wrap"><table id="shopTable"></table></div>
       </div>
       <div class="card">
         <div class="card-head"><h2>Hubungkan toko / subaccount baru</h2></div>
         <div id="connectBox"></div>
       </div>
+      <div class="card"><div class="card-head"><h2>Akses API per toko</h2><button class="btn" id="refreshApiHealth" type="button">Muat status API</button></div><p class="muted small">Status berdasarkan panggilan API yang benar-benar dilakukan. Buka Penjualan, Promosi, atau Iklan untuk memeriksa akses. Data pribadi pembeli tidak diminta.</p><div class="table-wrap"><table id="apiHealthTable"></table></div><p class="muted small">Pengiriman undangan AMS dan penerapan perubahan iklan belum diaktifkan. Aturan, evaluasi, keputusan, dan rencana affiliate disimpan di database saat penyimpanan online siap.</p></div>
     </section>
   </main>
 

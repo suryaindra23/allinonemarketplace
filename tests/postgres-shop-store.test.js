@@ -23,6 +23,7 @@ test("PostgreSQL persists shops, isolates environments and serializes token refr
   t.after(async () => {
     await pool.query("DELETE FROM marketplace_shopee_connections WHERE partner_id=$1", [partnerId]);
     await pool.query("DELETE FROM marketplace_shopee_sales_cache WHERE partner_id=$1", [partnerId]);
+    for (const table of ["marketplace_api_cache", "marketplace_api_health", "marketplace_workspaces"]) await pool.query(`DELETE FROM ${table} WHERE partner_id=$1`, [partnerId]);
     await pool.end();
   });
   const shop = { id: "shopee-42", shopId: 42, platform: "shopee", name: "Test shop" };
@@ -50,6 +51,18 @@ test("PostgreSQL persists shops, isolates environments and serializes token refr
   assert.equal(Object.keys((await store.loadSales(42)).days).length, 2);
   await store.invalidateSales(42, ["2026-11-01"]);
   assert.deepEqual((await secondInstance.loadSales(42)).days, { "2026-11-02": { gmv: 20 } });
+  await store.cache(42, "test-cache", { count: 1 }, 60000);
+  assert.deepEqual(await secondInstance.cached(42, "test-cache"), { count: 1 });
+  assert.equal(await secondInstance.cached(43, "test-cache"), null);
+  await store.recordHealth(42, "/api/v2/order/get_order_list", "available", "");
+  assert.equal((await secondInstance.health())[0].state, "available");
+  const increment = async (storage) => { const data = storage.read(); await new Promise((resolve) => setTimeout(resolve, 10)); data.count++; storage.save(data); };
+  await Promise.all([store.workspace("counter", { count: 0 }, increment), secondInstance.workspace("counter", { count: 0 }, increment)]);
+  assert.equal(await store.workspace("counter", {}, (storage) => storage.read().count), 2);
+  await assert.rejects(() => store.workspace("counter", {}, (storage) => { storage.save({ count: 999 }); throw new Error("rollback"); }));
+  assert.equal(await store.workspace("counter", {}, (storage) => storage.read().count), 2);
+  await store.invalidateApiCache(42);
+  assert.equal(await secondInstance.cached(42, "test-cache"), null);
 });
 
 test("hosted callback connects a real shop through the PostgreSQL adapter", { skip: !process.env.TEST_DATABASE_URL }, async (t) => {
@@ -72,7 +85,15 @@ test("hosted callback connects a real shop through the PostgreSQL adapter", { sk
         return Response.json({ access_token: "private-access", refresh_token: "private-refresh", expire_in: 14400,
           ...(body.code === "main-test" ? { shop_id_list: [43, 44, 43] } : body.code === "code-only" ? { shop_id_list: [45] } : {}) });
       }
-      if (endpoint.pathname === "/api/v2/shop/get_shop_info") return Response.json({ response: { shop_name: "Connected online" } });
+      if (endpoint.pathname === "/api/v2/shop/get_shop_info") return Response.json({ response: { shop_name: "Connected online", region: "ID" } });
+      if (endpoint.pathname === "/api/v2/ads/get_total_balance") return Response.json({ response: { total_balance: 1000 } });
+      if (endpoint.pathname === "/api/v2/ads/get_product_level_campaign_id_list") return Response.json({ response: { campaign_list: [] } });
+      if (endpoint.pathname === "/api/v2/ads/get_all_cpc_ads_daily_performance") {
+        const parse = (value) => value.split("-").reverse().join("-");
+        const rows = [];
+        for (let day = Date.parse(parse(endpoint.searchParams.get("start_date"))); day <= Date.parse(parse(endpoint.searchParams.get("end_date"))); day += 86400000) rows.push({ date: new Date(day).toISOString().slice(0,10).split("-").reverse().join("-"), expense: 100, broad_gmv: 500 });
+        return Response.json({ response: { data_list: rows } });
+      }
       throw new Error("Unexpected Shopee request");
     }
     return actualFetch(url, options);
@@ -87,6 +108,7 @@ test("hosted callback connects a real shop through the PostgreSQL adapter", { sk
     globalThis.fetch = actualFetch;
     await new Promise((resolve) => server.close(resolve));
     await pool.query("DELETE FROM marketplace_shopee_connections WHERE partner_id=7654321");
+    for (const table of ["marketplace_api_cache", "marketplace_api_health", "marketplace_workspaces"]) await pool.query(`DELETE FROM ${table} WHERE partner_id=7654321`);
     await pool.end();
   });
   let cookie = "", csrf = "";
@@ -112,5 +134,17 @@ test("hosted callback connects a real shop through the PostgreSQL adapter", { sk
   assert.equal((await request("/auth/callback?auth_code=not-an-api-code&state=" + csrf)).status, 400);
   assert.equal((await request("/auth/callback?code=test&main_account_id=-1&state=" + csrf)).status, 400);
   assert.equal((await request("/auth/callback?code=test&main_account_id=77&state=wrong")).status, 403);
+  const settings = await request("/api/ads/review/settings", { method: "POST", body: JSON.stringify({ shopId: "shopee-42", enabled: true, targetRoas: 9, dailyBudget: null, minSpend: 0, days: 7 }) });
+  assert.equal(settings.status, 200);
+  const review = await (await request("/api/ads/review?shopId=shopee-42")).json();
+  assert.equal(review.writable, true); assert.equal(review.scheduleMode, "on_open"); assert.equal(review.report.roas, 5); assert.equal(review.report.complete, true);
+  const again = await (await request("/api/ads/review?shopId=shopee-42")).json();
+  assert.equal(again.report.evaluatedAt, review.report.evaluatedAt);
+  const candidates = await request("/api/affiliates/candidates", { method: "POST", body: JSON.stringify({ shopId: "shopee-42", usernames: "candidate_test" }) });
+  assert.equal(candidates.status, 200);
+  const affiliate = await (await request("/api/affiliates?shopId=shopee-42")).json();
+  assert.equal(affiliate.writable, true); assert.equal(affiliate.candidates.length, 1); assert.equal(affiliate.sendingEnabled, false);
+  const health = await (await request("/api/api-health")).json();
+  assert.ok(health.endpoints.some((row) => row.endpoint.includes("ads/get_total_balance") && row.state === "available"));
   assert.equal((await request("/api/imports/upload", { method: "POST", body: "{}" })).status, 503);
 });

@@ -96,7 +96,7 @@ Username dideduplikasi per toko, termasuk normalisasi huruf besar dan awalan @. 
 
 CSV unduhan berisi antrean internal, **bukan format impor AMS yang telah diverifikasi**. Setiap baris menyatakan belum dikirim. Tidak ada API pengiriman, scheduler, retry pengiriman, atau status terkirim otomatis. Endpoint dan izin resmi undangan AMS belum tersedia atau terverifikasi pada akun ini; pengiriman otomatis belum dapat diaktifkan. Setelah API tersedia, pengiriman perlu mengikuti kuota aktual Shopee, idempotensi dan hasil pengiriman yang dikonfirmasi.
 
-Data lokal disimpan di `data/affiliates/workspace.json` dengan izin file 0600, dan dikecualikan dari Git. Pada Vercel, perubahan data dinonaktifkan sampai tersedia penyimpanan permanen. Toko contoh tidak dapat dipakai untuk menyimpan kandidat.
+Data lokal disimpan di `data/affiliates/workspace.json` dengan izin file 0600, dan dikecualikan dari Git. Pada Vercel dengan PostgreSQL aktif, kandidat dan antrean disimpan dalam database. Toko contoh tidak dapat dipakai untuk menyimpan kandidat.
 
 ## Evaluasi iklan dan persetujuan rencana
 
@@ -110,7 +110,7 @@ Rencana jeda kampanye disiapkan hanya untuk kampanye API dengan status ongoing, 
 
 Tombol Setujui rencana atau Tolak mencatat keputusan, waktu dan akun peninjau. Keputusan hanya dapat dicatat sekali untuk snapshot yang masih berusia kurang dari satu jam dan aturannya belum berubah. Mengubah aturan membuang hasil evaluasi aktif sehingga diperlukan evaluasi ulang. **Persetujuan belum menerapkan perubahan ke Shopee**; implementasi perubahan kampanye melalui API belum terverifikasi, jadi penerapannya masih manual di Seller Centre.
 
-Aturan, snapshot dan keputusan disimpan di `data/ads-review/workspace.json`, diabaikan Git, dengan izin file 0600. Vercel belum menyimpan aturan atau menjalankan evaluasi terjadwal sampai database dan worker/cron produksi disiapkan.
+Aturan, snapshot dan keputusan lokal disimpan di `data/ads-review/workspace.json`, diabaikan Git, dengan izin file 0600. Vercel dengan PostgreSQL aktif menyimpannya dalam database. Evaluasi otomatis online berjalan saat panel dibuka, maksimal sekali per jam jika aturan diaktifkan. Ini tidak menjalankan pekerjaan berkala ketika dashboard ditutup; worker/cron belum dipasang.
 
 Selama kredensial Shopee belum diisi, dashboard berjalan dalam **mode DEMO** dengan data contoh.
 
@@ -133,3 +133,12 @@ Kredensial dan daftar toko dipakai bersama dengan server MCP di `~/mcpshopee`. T
 - Server hanya mendengarkan di `127.0.0.1`, jadi token toko tidak terbuka ke jaringan.
 
 Otorisasi akun utama/subaccount: callback menerima `code` dengan `main_account_id`, `shop_id`, atau kode saja sesuai respons Shopee. Aplikasi menukar kode satu kali dan menyimpan seluruh `shop_id_list` dalam satu operasi PostgreSQL. Pengambilan nama toko dibatasi waktunya; token tetap tersimpan bila nama belum berhasil diambil. Parameter `auth_code` pada halaman login internal Shopee bukan kode penukaran token aplikasi. Selesaikan pemilihan toko dan **Confirm Authorization** sebelum kembali ke dashboard.
+
+## Penyesuaian pemakaian API
+
+- Filter mata uang membatasi pilihan toko dan agregasi ke satu mata uang. Wilayah berasal dari `get_shop_info`; toko yang belum diketahui wilayahnya harus diperbarui lewat **Kelola toko → Perbarui info toko**. Aplikasi tidak mengonversi kurs. API laporan juga menolak agregasi campuran.
+- Penjualan, promosi dan iklan hanya meminta toko yang dipilih. Pemeriksaan progres penjualan berhenti saat tab penjualan tidak aktif atau jendela disembunyikan. Rata-rata tahunan menunggu riwayat lengkap.
+- Pembacaan Ads dan promosi disimpan selama 5 menit, info toko 1 jam. Permintaan identik yang berjalan bersamaan digabung dalam proses dan koneksi API dibatasi 6 sekaligus per proses. Penolakan izin dibatasi ulang sementara; perubahan data dan detail pesanan tidak masuk cache ini.
+- **Kelola toko → Status akses API** menunjukkan hasil endpoint yang benar-benar pernah dipanggil, bukan semua izin yang mungkin dimiliki aplikasi. Belum diperiksa tidak berarti akses ditolak. Perbarui status hanya membaca catatan; buka tab terkait untuk menguji pembacaan datanya.
+- Penyimpanan PostgreSQL menambahkan tabel `marketplace_api_cache`, `marketplace_api_health`, dan `marketplace_workspaces`, dengan RLS dan pemisahan Partner ID/lingkungan. Cache tidak menyimpan token. Workspace menggunakan transaksi dan penguncian baris untuk mencegah perubahan aturan atau kandidat saling menimpa.
+- Integrasi tetap untuk toko penjual. Dashboard memakai penjualan, promosi dan Ads sesuai respons API; tidak meminta data pribadi pembeli. Pengiriman undangan AMS dan penerapan perubahan kampanye tetap tidak aktif sampai endpoint, izin dan batas operasinya terverifikasi.

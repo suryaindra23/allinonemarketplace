@@ -28,3 +28,5 @@ Dials: ENERGY 1 / RHYTHM 2 / MOTION 1.
 - Tabel kandidat dan antrean memakai halaman 25 baris supaya daftar ribuan kandidat tetap mudah dipindai.
 - Evaluasi iklan berada pada tab Iklan, dengan aturan per toko, temuan dan rencana persetujuan dipisahkan agar rencana tidak terbaca sebagai perubahan yang sudah dijalankan.
 - ROAS 9 dan ketiadaan batas biaya berasal dari jawaban pengguna; bidang peringatan biaya tetap kosong dan minimum evaluasi 0.
+- Filter mata uang mendahului pilihan toko agar total tidak mencampur IDR, MYR atau mata uang lainnya. Label biaya evaluasi mengikuti mata uang toko yang dipilih.
+- Status API memakai tabel per toko dengan waktu pemeriksaan dan kategori hasil aktual; status belum diperiksa tidak digambarkan sebagai izin tersedia.

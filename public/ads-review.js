@@ -1,6 +1,7 @@
 const $ = (selector) => document.querySelector(selector);
 const escape = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
-const money = (value) => value == null ? "Belum lengkap" : new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(value);
+let currency = "IDR";
+const money = (value) => value == null ? "Belum lengkap" : new Intl.NumberFormat("id-ID", { style: "currency", currency, maximumFractionDigits: 0 }).format(value);
 const ratio = (value) => value == null ? "Belum dapat dihitung" : `${value.toLocaleString("id-ID", { maximumFractionDigits: 2 })}×`;
 
 export function createAdsReviewPanel({ api }) {
@@ -16,11 +17,14 @@ export function createAdsReviewPanel({ api }) {
     document.querySelectorAll("#adsReviewProposals button").forEach((button) => { button.disabled = busy || loading || !data?.writable; });
   }
   function render() {
+    currency = data.currency || "IDR";
+    document.querySelectorAll("[data-review-currency]").forEach((element) => { element.textContent = currency; });
     $("#adsReviewShop").innerHTML = data.shops.map((shop) => `<option value="${escape(shop.id)}">${escape(shop.name)}</option>`).join("");
     $("#adsReviewShop").value = data.selectedShopId;
     $("#adsReviewEmpty").hidden = data.shops.length > 0;
     $("#adsReviewWorkspace").hidden = !data.shops.length;
-    $("#adsReviewStatus").textContent = !data.writable ? "Penyimpanan aturan online belum aktif" : data.rules.enabled ? "Evaluasi otomatis aktif · setiap 60 menit" : "Evaluasi otomatis nonaktif";
+    $("#adsReviewStatus").textContent = !data.writable ? "Penyimpanan aturan online belum aktif" : data.rules.enabled ? (data.scheduleMode === "on_open" ? "Evaluasi saat panel dibuka · maksimal sekali per jam" : "Evaluasi otomatis aktif · setiap 60 menit") : "Evaluasi manual";
+    $("#adsReviewScheduleLabel").textContent = data.scheduleMode === "on_open" ? "Evaluasi ulang saat panel dibuka (maksimal sekali per jam)" : "Evaluasi otomatis setiap 60 menit selama server lokal berjalan";
     const form = $("#adsReviewSettings");
     for (const name of ["targetRoas", "dailyBudget", "minSpend", "days"]) form.elements[name].value = data.rules[name] ?? "";
     form.elements.enabled.checked = data.rules.enabled;

@@ -3,7 +3,7 @@ import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { config, hasCredentials, ROOT } from "./lib/config.js";
-import { authUrl, exchangeAuthorization, renameShop } from "./lib/shopee.js";
+import { authUrl, exchangeAuthorization, renameShop, refreshShopMetadata } from "./lib/shopee.js";
 import { invalidateRecent } from "./lib/sales.js";
 import { getPromotions } from "./lib/promotions.js";
 import { demoPromotions } from "./lib/demo.js";
@@ -14,12 +14,35 @@ import { addDays, today } from "./lib/time.js";
 import { createAuth } from "./lib/auth.js";
 import { createAffiliateStore } from "./lib/affiliates.js";
 import { createAdsReviewService } from "./lib/ads-review.js";
-import { withOnlineShops } from "./lib/online-shops.js";
+import { shopCurrency, assertSingleCurrency } from "./lib/currencies.js";
+import { apiHealth, invalidateShopApi } from "./lib/api-runtime.js";
+import { onlineShopStore, withOnlineShops } from "./lib/online-shops.js";
 
 const auth = createAuth(config.auth);
 const affiliates = createAffiliateStore({ file: path.join(config.dataDir, "affiliates", "workspace.json"), getShops: () => allShops().shops, today, writable: !config.serverless });
 const adsReview = createAdsReviewService({ file: path.join(config.dataDir, "ads-review", "workspace.json"), getShops: () => allShops().shops,
   getDaily: (shop, from, to) => shopDaily(shop, from, to, { wantSales: false }), today, addDays, writable: !config.serverless });
+
+async function withWorkspace(name, fn) {
+  const store = await onlineShopStore();
+  if (!store) return fn(name === "ads-review" ? adsReview : affiliates);
+  const initial = name === "ads-review" ? { rules: {}, reports: {}, decisions: {} } : { shops: {} };
+  return store.workspace(name, initial, async (storage) => {
+    const common = { file: "", storage, writable: true, getShops: () => allShops().shops, today };
+    const service = name === "ads-review" ? createAdsReviewService({ ...common, addDays, getDaily: (shop, from, to) => shopDaily(shop, from, to, { wantSales: false }) }) : createAffiliateStore(common);
+    return fn(service);
+  });
+}
+async function listAdsReview(shopId) {
+  return withWorkspace("ads-review", async (service) => {
+    let result = service.list(shopId);
+    if (config.serverless && result.configured && result.rules.enabled && (!result.report || Date.now() - Date.parse(result.report.evaluatedAt) >= 3600000)) {
+      await service.run(result.selectedShopId);
+      result = service.list(result.selectedShopId);
+    }
+    return { ...result, scheduleMode: config.serverless ? "on_open" : "hourly" };
+  });
+}
 
 const PUBLIC = path.join(ROOT, "public");
 const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml" };
@@ -31,7 +54,12 @@ const pickShops = (shops, q) => {
   return shops.filter((s) => set.has(s.id));
 };
 
-const label = (s) => ({ id: s.id, name: s.name, shopId: s.shopId, username: s.username, source: s.source });
+function financialShops(shops, query) {
+  const selected = pickShops(shops, query);
+  assertSingleCurrency(selected);
+  return selected;
+}
+const label = (s) => ({ id: s.id, name: s.name, shopId: s.shopId, username: s.username, source: s.source, region: s.region, currency: shopCurrency(s) });
 
 // Promosi & iklan berubah jarang; simpan di memori sebentar agar pindah tab terasa cepat.
 const memo = new Map();
@@ -54,17 +82,20 @@ function reportParams(q) {
 }
 
 const routes = {
-  "GET /api/ads/review": async (q) => adsReview.list(q.get("shopId")),
-  "POST /api/ads/review/settings": async (_q, body) => adsReview.configure(body),
-  "POST /api/ads/review/run": async (_q, body) => ({ report: await adsReview.run(body.shopId) }),
-  "POST /api/ads/review/decision": async (_q, body, session) => adsReview.decide(body, session.email),
-  "GET /api/affiliates": async (q) => affiliates.list(q.get("shopId")),
-  "POST /api/affiliates/candidates": async (_q, body) => affiliates.add(body),
-  "POST /api/affiliates/settings": async (_q, body) => affiliates.configure(body),
-  "POST /api/affiliates/prepare": async (_q, body) => affiliates.prepare(body),
-  "POST /api/affiliates/candidate": async (_q, body) => affiliates.candidate(body),
-  "POST /api/affiliates/cancel": async (_q, body) => affiliates.cancel(body),
+  "GET /api/ads/review": async (q) => listAdsReview(q.get("shopId")),
+  "POST /api/ads/review/settings": async (_q, body) => withWorkspace("ads-review", (service) => service.configure(body)),
+  "POST /api/ads/review/run": async (_q, body) => withWorkspace("ads-review", async (service) => ({ report: await service.run(body.shopId) })),
+  "POST /api/ads/review/decision": async (_q, body, session) => withWorkspace("ads-review", (service) => service.decide(body, session.email)),
+  "GET /api/affiliates": async (q) => withWorkspace("affiliates", (service) => service.list(q.get("shopId"))),
+  "POST /api/affiliates/candidates": async (_q, body) => withWorkspace("affiliates", (service) => service.add(body)),
+  "POST /api/affiliates/settings": async (_q, body) => withWorkspace("affiliates", (service) => service.configure(body)),
+  "POST /api/affiliates/prepare": async (_q, body) => withWorkspace("affiliates", (service) => service.prepare(body)),
+  "POST /api/affiliates/candidate": async (_q, body) => withWorkspace("affiliates", (service) => service.candidate(body)),
+  "POST /api/affiliates/cancel": async (_q, body) => withWorkspace("affiliates", (service) => service.cancel(body)),
   "POST /api/affiliates/send": async () => { throw httpError(409, "Auto invite belum aktif. Endpoint dan izin API undangan AMS belum terverifikasi."); },
+  "GET /api/shops/metadata": async () => { const result = await refreshShopMetadata(); return { ...result, shops: allShops().shops.map(label) }; },
+  "POST /api/shops/metadata": async () => { const result = await refreshShopMetadata(true); return { ...result, shops: allShops().shops.map(label) }; },
+  "GET /api/api-health": async () => ({ endpoints: await apiHealth(), appCategory: "Seller In House System", buyerPiiUsed: false, affiliateSendingEnabled: false, adsExecutionEnabled: false }),
   "GET /api/status": async () => {
     const { demo, shops } = allShops();
     return {
@@ -78,6 +109,7 @@ const routes = {
       storageWritable: !config.serverless,
       shopConnectionsWritable: !config.serverless || config.onlineShopsEnabled,
       onlineShopsEnabled: config.onlineShopsEnabled,
+      workspaceWritable: !config.serverless || config.onlineShopsEnabled,
       missingConnectionSettings: config.serverless ? [
         ...(!config.database.url ? ["DATABASE_URL atau POSTGRES_URL"] : []),
         ...(config.database.encryptionKey.length < 32 ? ["DASHBOARD_SESSION_SECRET atau SHOPEE_TOKEN_ENCRYPTION_KEY (minimal 32 karakter)"] : []),
@@ -94,7 +126,7 @@ const routes = {
     const to = today();
     const from = addDays(to, -(daysBack - 1));
     const results = await Promise.all(
-      pickShops(shops, q).map(async (s) => {
+      financialShops(shops, q).map(async (s) => {
         const d = await shopDaily(s, from, to, { wantAds: false }).catch((e) => ({ days: {}, error: e.message }));
         return {
           ...label(s),
@@ -108,9 +140,10 @@ const routes = {
     return { shops: results };
   },
 
-  "POST /api/sales/refresh": async () => {
+  "POST /api/sales/refresh": async (_q, body) => {
     const { shops } = allShops();
-    await Promise.all(shops.filter((s) => s.source === "api").map((s) => invalidateRecent(s, 2)));
+    const ids = Array.isArray(body.shops) ? new Set(body.shops) : null;
+    await Promise.all(shops.filter((s) => s.source === "api" && (!ids || ids.has(s.id))).map(async (s) => { await invalidateRecent(s, 2); await invalidateShopApi(s); }));
     memo.clear();
     return { ok: true };
   },
@@ -135,8 +168,8 @@ const routes = {
     const from = isDay(q.get("from")) ? q.get("from") : addDays(to, -6);
     if (from > to) throw httpError(400, "Tanggal mulai harus sebelum tanggal akhir");
     const results = await Promise.all(
-      pickShops(shops, q).map(async (s) => {
-        const d = await cached(`ads:${s.id}:${from}:${to}`, s.source === "api" ? 10 * 60_000 : 0, () => shopDaily(s, from, to, { wantSales: false })).catch((e) => ({
+      financialShops(shops, q).map(async (s) => {
+        const d = await cached(`ads:${s.id}:${from}:${to}`, s.source === "api" ? 5 * 60_000 : 0, () => shopDaily(s, from, to, { wantSales: false })).catch((e) => ({
           days: {},
           adErrors: [{ source: "semua", message: e.message }],
         }));
@@ -168,7 +201,7 @@ const routes = {
 
   "GET /api/report": async (q) => {
     const { shops } = allShops();
-    return buildReport(pickShops(shops, q), reportParams(q));
+    return buildReport(financialShops(shops, q), reportParams(q));
   },
 
   // ---- koneksi API ----
@@ -194,6 +227,7 @@ const routes = {
     const mainAccountId = main_account_id ? Number(main_account_id) : undefined;
     if (typeof code !== "string" || !code.trim() || code.length > 2048 || [shopId, mainAccountId].some((id) => id !== undefined && (!Number.isSafeInteger(id) || id <= 0))) throw httpError(400, "Kode otorisasi atau identitas toko/akun utama tidak valid.");
     const shops = await exchangeAuthorization({ code, shopId, mainAccountId, name: name?.trim() || undefined });
+    memo.clear();
     return { shop: label(shops[0]), shops: shops.map(label) };
   },
 
@@ -275,6 +309,7 @@ export async function handleRequest(req, res) {
       const mainAccountId = url.searchParams.has("main_account_id") ? Number(url.searchParams.get("main_account_id")) : undefined;
       if (typeof code !== "string" || !code.trim() || code.length > 2048 || [shopId, mainAccountId].some((id) => id !== undefined && (!Number.isSafeInteger(id) || id <= 0))) return send(res, 400, "Otorisasi belum lengkap. Mulai dari Kelola toko, pilih toko di Shopee, lalu tekan Confirm Authorization.", "text/plain; charset=utf-8");
       await exchangeAuthorization({ code, shopId, mainAccountId });
+      memo.clear();
       res.writeHead(302, { Location: "/?connected=1#toko" });
       return res.end();
     }
@@ -292,7 +327,7 @@ export async function handleRequest(req, res) {
     if (req.method === "GET" && url.pathname === "/api/report.xlsx") {
       const { shops } = allShops();
       const p = reportParams(url.searchParams);
-      const rep = await buildReport(pickShops(shops, url.searchParams), p);
+      const rep = await buildReport(financialShops(shops, url.searchParams), p);
       const name = `Rekap_Omset_Iklan_Shopee_${rep.shops.length}_Toko_${rep.monthLabels[0].replace(" ", "")}${rep.months.length > 1 ? `-${rep.monthLabels.at(-1).replace(" ", "")}` : ""}.xlsx`;
       return send(res, 200, reportXlsx(rep), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", {
         "Content-Disposition": `attachment; filename="${name}"`,
@@ -300,7 +335,7 @@ export async function handleRequest(req, res) {
     }
     if (req.method === "GET" && url.pathname === "/api/affiliates/export") {
       if (!url.searchParams.get("shopId")) throw httpError(400, "Pilih toko sebelum mengekspor antrean.");
-      return send(res, 200, affiliates.csv(url.searchParams.get("shopId")), "text/csv; charset=utf-8", { "Content-Disposition": 'attachment; filename="Antrean_Affiliate_AMS.csv"' });
+      return send(res, 200, await withWorkspace("affiliates", (service) => service.csv(url.searchParams.get("shopId"))), "text/csv; charset=utf-8", { "Content-Disposition": 'attachment; filename="Antrean_Affiliate_AMS.csv"' });
     }
 
     const handler = routes[`${req.method} ${url.pathname}`];

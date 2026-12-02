@@ -48,7 +48,7 @@ test("exclusions, cancellation, campaign snapshots and CSV exports do not claim 
   store.configure(settings("one", { commission: 20 }));
   assert.equal(store.list("one").queue[0].campaign.commission, 10);
   const csv = store.csv("one");
-  assert.match(csv, /Antrean lokal belum dikirim/);
+  assert.match(csv, /Antrean belum dikirim/);
   assert.match(csv, /'=CSV formula/);
   assert.throws(() => store.candidate({ shopId: "one", id: queued.candidateId, status: "excluded" }), { status: 409 });
   store.cancel({ shopId: "one", id: queued.id });

@@ -5,7 +5,7 @@ const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 const nf = new Intl.NumberFormat("id-ID");
-const rp = (v) => `Rp${nf.format(Math.round(v || 0))}`;
+const rp = (v) => new Intl.NumberFormat("id-ID", { style: "currency", currency: state.currency === "UNKNOWN" ? "IDR" : state.currency, maximumFractionDigits: state.currency === "IDR" ? 0 : 2 }).format(Number(v) || 0);
 const num = (v) => nf.format(Math.round(v || 0));
 const pct = (v) => (Number.isFinite(v) ? `${v.toLocaleString("id-ID", { maximumFractionDigits: 1 })}%` : "–");
 function compact(v) {
@@ -16,7 +16,7 @@ function compact(v) {
   if (a >= 1e3) return f(v / 1e3, " rb");
   return nf.format(Math.round(v));
 }
-const rpc = (v) => `Rp${compact(v)}`;
+const rpc = (v) => `${state.currency === "IDR" ? "Rp" : state.currency + " "}${compact(v)}`;
 
 const BULAN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
 const HARI = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
@@ -80,6 +80,7 @@ const state = {
   session: null,
   status: null,
   selected: new Set(),
+  currency: store.get("currency", "IDR"),
   sales: null,
   salesDays: store.get("salesDays", 30),
   promo: null,
@@ -112,7 +113,9 @@ function seriesFor(ids) {
   return series;
 }
 const selectedIds = () => state.status.shops.filter((s) => state.selected.has(s.id)).map((s) => s.id);
-const shopsParam = () => (state.selected.size === state.status.shops.length ? "all" : selectedIds().join(","));
+const shopsParam = () => selectedIds().join(",") || "_none";
+const availableShops = () => state.status.shops.filter((shop) => (shop.currency || "UNKNOWN") === state.currency);
+function resetLoadedData() { state.sales = state.promo = state.ads = state.report = null; clearTimeout(salesPoll); adsRequest++; }
 
 // ---------- tooltip ----------
 
@@ -301,7 +304,8 @@ function legend(container, series) {
 
 function renderShopFilter() {
   const box = $("#shopFilter");
-  const shops = state.status.shops;
+  const shops = availableShops();
+  $("#selectedCount").textContent = `${state.selected.size} dari ${shops.length}`;
   if (shops.length === 0) {
     box.innerHTML = "";
     return;
@@ -335,7 +339,7 @@ $("#shopFilter").addEventListener("click", (e) => {
   const b = e.target.closest(".chip");
   if (!b) return;
   const id = b.dataset.id;
-  const shops = state.status.shops;
+  const shops = availableShops();
   if (id === "_all") {
     state.selected = new Set(shops.map((s) => s.id));
   } else if (state.selected.size === shops.length) {
@@ -345,20 +349,25 @@ $("#shopFilter").addEventListener("click", (e) => {
     if (!state.selected.size) state.selected = new Set(shops.map((s) => s.id));
   } else state.selected.add(id);
   store.set("selectedShops", [...state.selected]);
+  resetLoadedData();
   renderShopFilter();
-  renderCurrent(true);
+  renderCurrent();
 });
 
 // ---------- PENJUALAN ----------
 
 let salesPoll = null;
+let salesRequest = 0;
 
 async function loadSales() {
   clearTimeout(salesPoll);
-  const data = await api(`/api/sales?days=365&shops=all`);
+  const request = ++salesRequest;
+  const selection = shopsParam();
+  const data = await api(`/api/sales?days=365&shops=${selection}`);
+  if (request !== salesRequest || selection !== shopsParam() || currentTab() !== "penjualan") return;
   state.sales = data;
   renderSales();
-  if (data.shops.some((s) => s.syncing)) salesPoll = setTimeout(() => loadSales().catch(showError), 3000);
+  if (data.shops.some((s) => s.syncing) && currentTab() === "penjualan" && !document.hidden) salesPoll = setTimeout(() => loadSales().catch(showError), 8000);
 }
 
 function sumRange(shopIds, from, to) {
@@ -420,7 +429,7 @@ function renderSales() {
     const aov = cur.orders ? cur.gmv / cur.orders : 0;
     let foot;
     if (p.key === "today") foot = `<span class="muted">Kemarin: ${rpc(prev.gmv)}</span>`;
-    else if (p.noCompare) foot = `<span class="muted">Rata-rata ${rpc(cur.gmv / p.days)}/hari</span>`;
+    else if (p.noCompare) foot = `<span class="muted">${cur.known === cur.total && cur.total > 0 ? `Rata-rata ${rpc(cur.gmv / p.days)}/hari` : "Rata-rata menunggu data lengkap"}</span>`;
     else foot = deltaHtml(cur, prev);
     const partial = cur.known < cur.total ? ` <span class="muted" title="Sebagian hari belum selesai disinkron">*</span>` : "";
     return `<div class="kpi">
@@ -488,9 +497,14 @@ $("#salesRange").addEventListener("click", (e) => {
 
 // ---------- PROMOSI ----------
 
+let promoRequest = 0;
 async function loadPromo() {
+  const request = ++promoRequest;
+  const selection = shopsParam();
   $("#promoList").innerHTML = `<div class="empty">Memuat promosi…</div>`;
-  state.promo = await api(`/api/promotions?shops=all`);
+  const data = await api(`/api/promotions?shops=${selection}`);
+  if (request !== promoRequest || selection !== shopsParam()) return;
+  state.promo = data;
   const types = [...new Set(state.promo.shops.flatMap((s) => s.items.map((i) => i.type)))].sort();
   $("#promoType").innerHTML = `<option value="">Semua jenis</option>` + types.map((t) => `<option ${t === state.promoType ? "selected" : ""}>${esc(t)}</option>`).join("");
   renderPromo();
@@ -570,7 +584,7 @@ async function loadAds() {
   $("#adsFrom").value = state.adsFrom;
   $("#adsTo").value = state.adsTo;
   $("#adsKpis").innerHTML = `<div class="empty">Memuat data iklan…</div>`;
-  const data = await api(`/api/ads?from=${state.adsFrom}&to=${state.adsTo}&shops=all`);
+  const data = await api(`/api/ads?from=${state.adsFrom}&to=${state.adsTo}&shops=${shopsParam()}`);
   if (request !== adsRequest) return;
   state.ads = data;
   renderAds();
@@ -679,8 +693,8 @@ $("#adsApply").addEventListener("click", () => {
 function renderShops() {
   const st = state.status;
   $("#shopTable").innerHTML = st.shops.length
-    ? `<thead><tr><th>Nama</th><th>Username</th><th>Shop ID</th><th>Sumber data</th><th></th></tr></thead>
-       <tbody>${st.shops.map((s) => `<tr><td class="name"><i class="dot" style="background:${shopColor(s.id)}"></i>${esc(s.name)}</td><td>${esc(s.username ?? "")}</td><td>${s.shopId ?? ""}</td><td><span class="src">${s.source === "import" ? "Upload laporan" : s.source === "api" ? "API Shopee" : "Demo"}</span></td><td>${s.source === "demo" ? "" : `<button class="btn" data-rename="${esc(s.id)}">Ganti nama</button>`}</td></tr>`).join("")}</tbody>`
+    ? `<thead><tr><th>Nama</th><th>Username</th><th>Shop ID</th><th>Wilayah / Mata uang</th><th>Sumber data</th><th></th></tr></thead>
+       <tbody>${st.shops.map((s) => `<tr><td class="name"><i class="dot" style="background:${shopColor(s.id)}"></i>${esc(s.name)}</td><td>${esc(s.username ?? "")}</td><td>${s.shopId ?? ""}</td><td>${esc(s.region || "Belum diketahui")} / ${esc(s.currency || "Belum diperiksa")}</td><td><span class="src">${s.source === "import" ? "Upload laporan" : s.source === "api" ? "API Shopee" : "Demo"}</span></td><td>${s.source === "demo" ? "" : `<button class="btn" data-rename="${esc(s.id)}">Ganti nama</button>`}</td></tr>`).join("")}</tbody>`
     : `<tbody><tr><td class="muted">Belum ada toko.</td></tr></tbody>`;
 
   const box = $("#connectBox");
@@ -716,6 +730,35 @@ function renderShops() {
     }
   };
 }
+
+async function loadApiHealth() {
+  const result = await api("/api/api-health");
+  const groups = [["Pesanan", /\/order\//], ["Iklan", /\/ads\//], ["Promosi", /\/(discount|voucher|bundle_deal|add_on_deal|shop_flash_sale)\//]];
+  const status = (rows) => {
+    if (!rows.length) return "Belum diperiksa";
+    const available = rows.filter((row) => row.state === "available").length;
+    const denied = rows.filter((row) => row.state === "denied").length;
+    if (available === rows.length) return `Terbaca · ${rows.length} endpoint`;
+    if (available) return `Sebagian terbaca · ${available}/${rows.length}`;
+    if (denied) return "Izin belum tersedia";
+    if (rows.some((row) => row.state === "authorization")) return "Otorisasi perlu diperbarui";
+    return "Perlu dicoba kembali";
+  };
+  $("#apiHealthTable").innerHTML = `<thead><tr><th>Toko</th>${groups.map(([name]) => `<th>${name}</th>`).join("")}<th>Terakhir diperiksa</th></tr></thead><tbody>${state.status.shops.filter((shop) => shop.source === "api").map((shop) => {
+    const rows = result.endpoints.filter((row) => String(row.shop_id) === String(shop.shopId));
+    const last = rows.map((row) => row.checked_at).sort().at(-1);
+    return `<tr><td>${esc(shop.name)}</td>${groups.map(([, pattern]) => `<td>${esc(status(rows.filter((row) => pattern.test(row.endpoint))))}</td>`).join("")}<td>${last ? esc(dtFmt.format(new Date(last))) : "Belum diperiksa"}</td></tr>`;
+  }).join("") || '<tr><td colspan="5">Hubungkan toko API terlebih dahulu untuk memeriksa akses.</td></tr>'}</tbody>`;
+}
+$("#refreshApiHealth").onclick = async (event) => {
+  const button = event.currentTarget; button.disabled = true;
+  try { await loadApiHealth(); } catch (error) { showError(error); } finally { button.disabled = false; }
+};
+$("#refreshShopMetadata").onclick = async (event) => {
+  const button = event.currentTarget; button.disabled = true; button.textContent = "Memperbarui…";
+  try { const result = await api("/api/shops/metadata", { method: "POST" }); await boot(); if (result.errors.length) showError(new Error(result.errors.map((entry) => entry.message).join("; "))); }
+  catch (error) { showError(error); } finally { button.disabled = false; button.textContent = "Perbarui info toko"; }
+};
 
 $("#shopTable").addEventListener("click", async (e) => {
   const id = e.target.dataset?.rename;
@@ -783,7 +826,7 @@ function renderReport() {
   const flagPct = (v) => (v == null ? "–" : v > th ? `<span class="flag">${fmtPct(v)}</span>` : fmtPct(v));
   const mRow = (label, m, cls = "") => `<tr class="${cls}"><td>${label}</td><td>${m.hasSales ? rp(m.omset) : "–"}</td><td>${m.hasSales ? num(m.pesanan) : "–"}</td><td>${m.hasAds ? rp(m.biaya) : "–"}</td>${hasMeta ? `<td>${rp(m.biayaMeta)}</td>` : ""}<td>${m.hasAds ? rp(m.penjualanIklan) : "–"}</td><td>${flagPct(m.pctIklan)}</td><td>${fmtRatio(m.omsetPerIklan)}</td><td>${fmtRatio(m.roas)}</td></tr>`;
   $("#repMonths").innerHTML = `
-    <thead><tr><th>Bulan</th><th>Omset</th><th>Pesanan</th><th>Biaya iklan</th>${hasMeta ? "<th>– Meta Ads</th>" : ""}<th>Penjualan iklan</th><th>% iklan thd omset</th><th>Omset per Rp1 iklan</th><th>ROAS iklan</th></tr></thead>
+    <thead><tr><th>Bulan</th><th>Omset</th><th>Pesanan</th><th>Biaya iklan</th>${hasMeta ? "<th>– Meta Ads</th>" : ""}<th>Penjualan iklan</th><th>% iklan thd omset</th><th>Omset per 1 ${esc(state.currency)} iklan</th><th>ROAS iklan</th></tr></thead>
     <tbody>${rep.months.map((ym, i) => mRow(ml[i], rep.monthTotals[ym], "month-row")).join("")}</tbody>
     <tfoot>${mRow("Total", rep.grand)}</tfoot>`;
 
@@ -895,7 +938,7 @@ async function uploadFiles(files) {
 
 async function refreshAfterImport() {
   state.status = await api("/api/status");
-  const ids = state.status.shops.map((s) => s.id);
+  const ids = availableShops().map((s) => s.id);
   state.selected = new Set(ids);
   store.set("selectedShops", ids);
   state.sales = state.promo = state.ads = state.report = null;
@@ -956,7 +999,7 @@ function renderWorkspaceStatus() {
   $("#workspaceStatus").innerHTML = `<span><strong>${shops.length}</strong> toko ${state.status.demo ? "contoh" : "dalam ruang kerja"}</span><span><strong>${imports}</strong> dari laporan</span><span><strong>${connected}</strong> terhubung API</span><a href="#toko">Kelola sumber data</a>`;
   if (!state.status.storageWritable) {
     $("#demoNote").hidden = false;
-    $("#demoNote").textContent = `${state.status.onlineShopsEnabled ? "Koneksi toko online aktif. Data toko dan token disimpan di database. Upload laporan, pengelolaan affiliate, dan aturan iklan masih tersedia melalui dashboard lokal." : "Koneksi toko online belum siap. Buka Kelola toko untuk melihat konfigurasi yang perlu dilengkapi."}`;
+    $("#demoNote").textContent = `${state.status.onlineShopsEnabled ? "Koneksi toko online aktif. Token, aturan iklan, evaluasi, dan rencana affiliate disimpan di database. Upload laporan tersedia melalui dashboard lokal." : "Koneksi toko online belum siap. Buka Kelola toko untuk melihat konfigurasi yang perlu dilengkapi."}`;
     $("#upFiles").disabled = true;
     $("#upShop").disabled = true;
     $("#drop").setAttribute("aria-disabled", "true");
@@ -994,7 +1037,7 @@ async function renderCurrent(filterOnly = false) {
       if (state.report && state.reportKey === reportQuery()) renderReport();
       else await loadReport();
     }
-    if (tab === "toko") renderShops();
+    if (tab === "toko") { renderShops(); await loadApiHealth(); }
     if (tab === "affiliate") await affiliatePanel.load();
     $("#updated").textContent = `Diperbarui ${new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" })} WIB`;
   } catch (e) {
@@ -1008,6 +1051,11 @@ async function renderCurrent(filterOnly = false) {
   });
 }
 
+$("#currencyFilter").addEventListener("change", () => {
+  state.currency = $("#currencyFilter").value; store.set("currency", state.currency);
+  state.selected = new Set(availableShops().map((shop) => shop.id));
+  store.set("selectedShops", [...state.selected]); resetLoadedData(); renderShopFilter(); renderCurrent();
+});
 async function boot() {
   if (!state.session) {
     state.session = await api("/api/session");
@@ -1016,7 +1064,15 @@ async function boot() {
   }
   state.status = await api("/api/status");
   renderWorkspaceStatus();
-  const ids = state.status.shops.map((s) => s.id);
+  if (state.status.shops.some((shop) => shop.source === "api" && !shop.currency)) {
+    const metadata = await api("/api/shops/metadata");
+    state.status.shops = metadata.shops;
+  }
+  const currencies = [...new Set(state.status.shops.map((shop) => shop.currency || "UNKNOWN"))];
+  if (!currencies.includes(state.currency)) state.currency = currencies.includes("IDR") ? "IDR" : currencies[0] || "IDR";
+  $("#currencyFilter").innerHTML = (currencies.length ? currencies : ["IDR"]).map((currency) => `<option value="${esc(currency)}">${currency === "UNKNOWN" ? "Wilayah belum diketahui" : esc(currency)}</option>`).join("");
+  $("#currencyFilter").value = state.currency;
+  const ids = availableShops().map((s) => s.id);
   const saved = store.get("selectedShops", null);
   const keep = Array.isArray(saved) ? saved.filter((id) => ids.includes(id)) : [];
   state.selected = new Set(keep.length ? keep : ids);
@@ -1030,13 +1086,14 @@ async function boot() {
   await renderCurrent();
 }
 
-window.addEventListener("hashchange", () => renderCurrent(true));
+window.addEventListener("hashchange", () => { clearTimeout(salesPoll); salesRequest++; renderCurrent(true); });
+document.addEventListener("visibilitychange", () => { clearTimeout(salesPoll); if (!document.hidden && state.status && currentTab() === "penjualan") loadSales().catch(showError); });
 $("#refreshBtn").addEventListener("click", async () => {
   const button = $("#refreshBtn");
   button.disabled = true;
   button.textContent = "Memuat…";
   try {
-    await api("/api/sales/refresh", { method: "POST" });
+    await api("/api/sales/refresh", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ shops: selectedIds() }) });
     state.adsFrom = null;
     if (state.adsPreset === "custom") state.adsPreset = "7";
     await boot();
