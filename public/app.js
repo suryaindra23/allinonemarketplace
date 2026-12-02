@@ -701,36 +701,18 @@ function renderShops() {
   box.innerHTML = `
     <ol class="steps">
       <li>Klik tombol di bawah dan login dengan akun penjual yang memiliki akses otorisasi toko.</li>
-      <li>Setelah persetujuan, Anda akan kembali ke callback yang didaftarkan. Jika koneksi otomatis belum berhasil, tempel URL tujuan pada formulir di bawah.</li>
-      <li>Ulangi untuk setiap toko.</li>
+      <li>Setujui akses toko di Shopee. Anda akan kembali ke dashboard dan toko otomatis ditambahkan.</li>
+      <li>Nama toko diambil otomatis dari Shopee. Ulangi untuk menghubungkan toko lainnya.</li>
     </ol>
     <p class="muted">Lingkungan <strong>${esc(st.environment)}</strong> · ${st.callbackConfigured ? "Callback sudah diisi" : "Callback belum diatur oleh pengelola"}</p>
     <p><button class="btn primary" id="authBtn" ${st.callbackConfigured ? "" : "disabled"}>Buka halaman otorisasi Shopee</button></p>
-    <form class="form" id="connectForm">
-      <label>URL redirect setelah login<input class="input" name="redirect_url" placeholder="https://…?code=…&shop_id=…" required /></label>
-      <label>Nama toko (opsional)<input class="input" name="name" placeholder="Diambil otomatis dari Shopee jika kosong" /></label>
-      <div><button class="btn primary" type="submit">Hubungkan</button> <span id="connectMsg" class="small"></span></div>
-    </form>`;
+    <p class="small muted">Setelah terhubung, toko akan muncul pada daftar di atas.</p>`;
   $("#authBtn").onclick = async () => {
     try {
       const { url } = await api("/api/auth/url");
       location.assign(url);
     } catch (e) {
       showError(e);
-    }
-  };
-  $("#connectForm").onsubmit = async (e) => {
-    e.preventDefault();
-    const fd = new FormData(e.target);
-    const msg = $("#connectMsg");
-    msg.textContent = "Menghubungkan…";
-    try {
-      const { shop } = await api("/api/auth/connect", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.fromEntries(fd)) });
-      msg.textContent = `✓ ${shop.name} terhubung`;
-      e.target.reset();
-      await boot();
-    } catch (err) {
-      msg.textContent = `⚠ ${err.message}`;
     }
   };
 }
