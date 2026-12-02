@@ -28,11 +28,6 @@ test("PostgreSQL persists shops, isolates environments and serializes token refr
   const shop = { id: "shopee-42", shopId: 42, platform: "shopee", name: "Test shop" };
   await store.connect(shop, { accessToken: "expired", refreshToken: "single-use-refresh", expiresAt: 0 });
   const secondInstance = createPostgresShopStore(options);
-  const principalStore = createPostgresShopStore({ ...options, environment: "live:principal" });
-  await principalStore.connectMany([{ ...shop, shopId: 50 }, { ...shop, shopId: 51 }], { accessToken: "access", refreshToken: "refresh", expiresAt: Date.now() + 3600000 });
-  assert.equal((await principalStore.list()).length, 2);
-  await assert.rejects(() => principalStore.connectMany([{ ...shop, shopId: 52 }, { ...shop, shopId: "invalid" }], { accessToken: "access" }));
-  assert.equal((await principalStore.list()).length, 2);
   assert.deepEqual(await secondInstance.list(), [shop]);
   assert.deepEqual(await createPostgresShopStore({ ...options, environment: "test" }).list(), []);
   let refreshes = 0;
@@ -58,7 +53,7 @@ test("hosted callback connects a real shop through the PostgreSQL adapter", { sk
   const fs = await import("node:fs");
   const temp = fs.mkdtempSync("/tmp/marketplace-online-test-");
   t.after(() => fs.rmSync(temp, { recursive: true, force: true }));
-  Object.assign(process.env, { SHOPEE_APP_TYPE: "seller", VERCEL: "1", NODE_ENV: "production", DATABASE_URL: process.env.TEST_DATABASE_URL,
+  Object.assign(process.env, { VERCEL: "1", NODE_ENV: "production", DATABASE_URL: process.env.TEST_DATABASE_URL,
     DASHBOARD_DATA_DIR: temp, DEMO: "false", MCPSHOPEE_DIR: "/tmp/marketplace-empty-mcp", SHOPEE_PARTNER_ID: "7654321", SHOPEE_PARTNER_KEY: "test-only-key",
     SHOPEE_REDIRECT_URL: "https://dashboard.example.test/auth/callback", DASHBOARD_ADMIN_EMAIL: "test@example.test",
     DASHBOARD_PASSWORD_HASH: await passwordHash("Test hosted passphrase"), DASHBOARD_SESSION_SECRET: "s".repeat(64) });

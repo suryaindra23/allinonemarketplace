@@ -14,7 +14,6 @@ import { addDays, today } from "./lib/time.js";
 import { createAuth } from "./lib/auth.js";
 import { createAffiliateStore } from "./lib/affiliates.js";
 import { createAdsReviewService } from "./lib/ads-review.js";
-import { listPrincipals, principalAuthorizationUrl, connectPrincipal, brandSales } from "./lib/brand-portal.js";
 import { withOnlineShops } from "./lib/online-shops.js";
 
 const auth = createAuth(config.auth);
@@ -67,11 +66,8 @@ const routes = {
   "POST /api/affiliates/cancel": async (_q, body) => affiliates.cancel(body),
   "POST /api/affiliates/send": async () => { throw httpError(409, "Auto invite belum aktif. Endpoint dan izin API undangan AMS belum terverifikasi."); },
   "GET /api/status": async () => {
-    const { demo, shops } = config.appType === "brand_portal" ? { demo: false, shops: [] } : allShops();
+    const { demo, shops } = allShops();
     return {
-      appType: config.appType,
-      brandStorageReady: config.database.encryptionKey.length >= 32 && (!config.serverless || config.onlineShopsEnabled),
-      principals: config.appType === "brand_portal" ? listPrincipals().map(({ id, principalId, name }) => ({ id, principalId, name })) : [],
       demo,
       hasCredentials: hasCredentials(),
       shops: shops.map(label),
@@ -237,7 +233,7 @@ export async function handleRequest(req, res) {
   res.setHeader("Referrer-Policy", "same-origin");
   res.setHeader("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'");
   try {
-    if (config.appType !== "brand_portal" && config.serverless && !config.onlineShopsEnabled && req.method === "GET" && url.pathname === "/auth/callback") {
+    if (config.serverless && !config.onlineShopsEnabled && req.method === "GET" && url.pathname === "/auth/callback") {
       res.setHeader("Referrer-Policy", "no-referrer");
       return send(res, 200, fs.readFileSync(path.join(PUBLIC, "callback.html")), MIME[".html"]);
     }
@@ -266,17 +262,6 @@ export async function handleRequest(req, res) {
     }
     const inDataContext = (fn) => url.pathname.startsWith("/api/") || url.pathname === "/auth/callback" ? withOnlineShops(fn) : fn();
     return await inDataContext(async () => {
-    if (config.appType === "brand_portal") {
-      if (req.method === "GET" && url.pathname === "/api/auth/url") return send(res, 200, { url: principalAuthorizationUrl(current.csrf) });
-      if (req.method === "GET" && url.pathname === "/api/brand/sales") return send(res, 200, await brandSales(url.searchParams));
-      if (req.method === "GET" && url.pathname === "/auth/callback") {
-        res.setHeader("Referrer-Policy", "no-referrer");
-        if (url.searchParams.get("state") !== current.csrf) throw httpError(403, "Otorisasi tidak sesuai sesi. Mulai kembali dari Koneksi brand.");
-        await connectPrincipal(url.searchParams.get("code"));
-        res.writeHead(302, { Location: "/?connected=1#connections" }); return res.end();
-      }
-      if (url.pathname.startsWith("/api/") && !["/api/status"].includes(url.pathname)) throw httpError(409, "Mode Brand Portal memakai koneksi principal dan API analisis brand.");
-    }
     const storedWrites = ["/api/imports/upload", "/api/imports/delete", ...(!config.onlineShopsEnabled ? ["/api/shops/rename", "/api/auth/connect", "/api/auth/url", "/auth/callback"] : [])];
     if (config.serverless && storedWrites.includes(url.pathname)) throw httpError(503, "Penyimpanan permanen belum diaktifkan pada versi online. Gunakan dashboard lokal untuk laporan dan koneksi toko.");
     // Redirect otorisasi Shopee (jika SHOPEE_REDIRECT_URL diarahkan ke dashboard ini).
@@ -322,7 +307,7 @@ export async function handleRequest(req, res) {
     }
 
     if (req.method === "GET") {
-      const file = path.join(PUBLIC, url.pathname === "/" ? (config.appType === "brand_portal" ? "brand.html" : "index.html") : url.pathname);
+      const file = path.join(PUBLIC, url.pathname === "/" ? "index.html" : url.pathname);
       if (file.startsWith(PUBLIC + path.sep) && fs.existsSync(file) && fs.statSync(file).isFile()) {
         return send(res, 200, fs.readFileSync(file), MIME[path.extname(file)] ?? "application/octet-stream");
       }
@@ -340,9 +325,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const server = http.createServer(handleRequest);
   server.listen(config.port, "127.0.0.1", () => {
     console.log(`Dashboard Shopee: http://localhost:${server.address().port}`);
-    withOnlineShops(() => { if (config.appType === "brand_portal") { console.log(`${listPrincipals().length} principal Brand Portal`); return; } const { demo, shops } = allShops(); console.log(demo ? "Mode DEMO (belum ada toko dari API maupun laporan upload)" : `${shops.length} toko`); }).catch((error) => console.error(error.message));
+    withOnlineShops(() => { const { demo, shops } = allShops(); console.log(demo ? "Mode DEMO (belum ada toko dari API maupun laporan upload)" : `${shops.length} toko`); }).catch((error) => console.error(error.message));
   });
-  if (!config.serverless && config.appType !== "brand_portal") {
+  if (!config.serverless) {
     const timer = setInterval(() => withOnlineShops(() => adsReview.runDue()).catch((error) => console.error("Evaluasi iklan:", error.message)), 60_000);
     timer.unref();
     withOnlineShops(() => adsReview.runDue()).catch((error) => console.error("Evaluasi iklan:", error.message));

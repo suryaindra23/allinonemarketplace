@@ -11,7 +11,7 @@ test("login protects dashboard, reports and writes; logout revokes the local ses
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), "marketplace-test-"));
   const child = spawn(process.execPath, ["server.js"], {
     cwd: new URL("..", import.meta.url),
-    env: { ...process.env, SHOPEE_APP_TYPE: "seller", DATABASE_URL: "", POSTGRES_URL: "", DASHBOARD_PORT: "0", DASHBOARD_DATA_DIR: temp, MCPSHOPEE_DIR: path.join(temp, "mcp"), NODE_ENV: "test", VERCEL: "", DASHBOARD_ADMIN_EMAIL: "", DASHBOARD_PASSWORD_HASH: "", DASHBOARD_SESSION_SECRET: "", DASHBOARD_AUTH_FILE: path.join(temp, "auth.json") },
+    env: { ...process.env, DASHBOARD_PORT: "0", DASHBOARD_DATA_DIR: temp, MCPSHOPEE_DIR: path.join(temp, "mcp"), NODE_ENV: "test", VERCEL: "", DASHBOARD_ADMIN_EMAIL: "", DASHBOARD_PASSWORD_HASH: "", DASHBOARD_SESSION_SECRET: "", DASHBOARD_AUTH_FILE: path.join(temp, "auth.json") },
     stdio: ["ignore", "pipe", "pipe"],
   });
   t.after(async () => {
