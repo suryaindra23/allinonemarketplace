@@ -59,3 +59,15 @@ test("reports and Excel retain the chosen currency and reject mixed-currency tot
   assert.match(JSON.stringify(readXlsx(reportXlsx(report))), /MYR/);
   await assert.rejects(() => buildReport([shop, { ...shop, id: "demo-us", currency: "SGD" }], { end: "2026-11" }), { status: 400 });
 });
+
+test("expired request budgets reject queued work without affecting other requests", async () => {
+  const { withApiBudget, apiTimeout, withApiSlot } = await import("../lib/api-runtime.js");
+  let executed = false;
+  await assert.rejects(() => withApiBudget(-1, () => withApiSlot(async () => { executed = true; })), { code: "sync_deferred" });
+  assert.equal(executed, false);
+  assert.equal(apiTimeout(), 15000);
+  await Promise.all([
+    withApiBudget(-1, async () => assert.throws(apiTimeout, { code: "sync_deferred" })),
+    withApiBudget(10000, async () => assert.ok(apiTimeout() > 0 && apiTimeout() <= 10000)),
+  ]);
+});

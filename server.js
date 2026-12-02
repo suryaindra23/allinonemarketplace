@@ -15,7 +15,7 @@ import { createAuth } from "./lib/auth.js";
 import { createAffiliateStore } from "./lib/affiliates.js";
 import { createAdsReviewService } from "./lib/ads-review.js";
 import { shopCurrency, assertSingleCurrency } from "./lib/currencies.js";
-import { apiHealth, invalidateShopApi } from "./lib/api-runtime.js";
+import { apiHealth, invalidateShopApi, withApiBudget } from "./lib/api-runtime.js";
 import { onlineShopStore, withOnlineShops } from "./lib/online-shops.js";
 
 const auth = createAuth(config.auth);
@@ -297,7 +297,8 @@ export async function handleRequest(req, res) {
       if (current) { res.writeHead(302, { Location: "/" }); return res.end(); }
       return send(res, 200, fs.readFileSync(path.join(PUBLIC, "login.html")), MIME[".html"]);
     }
-    const inDataContext = (fn) => url.pathname.startsWith("/api/") || url.pathname === "/auth/callback" ? withOnlineShops(fn) : fn();
+    const inDataContext = (fn) => url.pathname.startsWith("/api/") || url.pathname === "/auth/callback"
+      ? withOnlineShops(() => config.serverless ? withApiBudget(35000, fn) : fn()) : fn();
     return await inDataContext(async () => {
     const storedWrites = ["/api/imports/upload", "/api/imports/delete", ...(!config.onlineShopsEnabled ? ["/api/shops/rename", "/api/auth/connect", "/api/auth/url", "/auth/callback"] : [])];
     if (config.serverless && storedWrites.includes(url.pathname)) throw httpError(503, "Penyimpanan permanen belum diaktifkan pada versi online. Gunakan dashboard lokal untuk laporan dan koneksi toko.");

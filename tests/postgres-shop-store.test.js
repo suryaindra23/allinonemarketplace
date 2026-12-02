@@ -75,6 +75,7 @@ test("hosted callback connects a real shop through the PostgreSQL adapter", { sk
     SHOPEE_REDIRECT_URL: "https://dashboard.example.test/auth/callback", DASHBOARD_ADMIN_EMAIL: "test@example.test",
     DASHBOARD_PASSWORD_HASH: await passwordHash("Test hosted passphrase"), DASHBOARD_SESSION_SECRET: "s".repeat(64) });
   const actualFetch = globalThis.fetch;
+  let orderReads = 0;
   globalThis.fetch = async (url, options) => {
     const endpoint = new URL(url);
     if (endpoint.hostname.includes("shopee")) {
@@ -86,6 +87,12 @@ test("hosted callback connects a real shop through the PostgreSQL adapter", { sk
           ...(body.code === "main-test" ? { shop_id_list: [43, 44, 43] } : body.code === "code-only" ? { shop_id_list: [45] } : {}) });
       }
       if (endpoint.pathname === "/api/v2/shop/get_shop_info") return Response.json({ response: { shop_name: "Connected online", region: "ID" } });
+      if (endpoint.pathname === "/api/v2/order/get_order_list") {
+        orderReads++;
+        if (orderReads === 2) throw Object.assign(new Error("Resume next request"), { code: "sync_deferred" });
+        assert.equal(Number(endpoint.searchParams.get("time_to")) - Number(endpoint.searchParams.get("time_from")), 86399);
+        return Response.json({ response: { order_list: [], more: false } });
+      }
       if (endpoint.pathname === "/api/v2/ads/get_total_balance") return Response.json({ response: { total_balance: 1000 } });
       if (endpoint.pathname === "/api/v2/ads/get_product_level_campaign_id_list") return Response.json({ response: { campaign_list: [] } });
       if (endpoint.pathname === "/api/v2/ads/get_all_cpc_ads_daily_performance") {
@@ -108,7 +115,7 @@ test("hosted callback connects a real shop through the PostgreSQL adapter", { sk
     globalThis.fetch = actualFetch;
     await new Promise((resolve) => server.close(resolve));
     await pool.query("DELETE FROM marketplace_shopee_connections WHERE partner_id=7654321");
-    for (const table of ["marketplace_api_cache", "marketplace_api_health", "marketplace_workspaces"]) await pool.query(`DELETE FROM ${table} WHERE partner_id=7654321`);
+    for (const table of ["marketplace_api_cache", "marketplace_api_health", "marketplace_workspaces", "marketplace_shopee_sales_cache"]) await pool.query(`DELETE FROM ${table} WHERE partner_id=7654321`);
     await pool.end();
   });
   let cookie = "", csrf = "";
@@ -131,6 +138,16 @@ test("hosted callback connects a real shop through the PostgreSQL adapter", { sk
   assert.equal((await request("/auth/callback?code=code-only&state=" + csrf)).status, 302);
   status = await (await request("/api/status")).json();
   assert.equal(status.shops.length, 4);
+  const { getDailySales } = await import("../lib/sales.js");
+  const { withApiBudget } = await import("../lib/api-runtime.js");
+  const shop = { id: "shopee-42", shopId: 42, name: "Connected online" };
+  const deferred = await withApiBudget(-1, () => getDailySales(shop, 7));
+  assert.equal(deferred.syncing, true); assert.equal(deferred.error, null); assert.equal(orderReads, 0);
+  const partial = await getDailySales(shop, 7);
+  assert.equal(partial.syncing, true); assert.equal(partial.error, null);
+  assert.equal(Object.values(partial.days).filter(Boolean).length, 1);
+  const resumed = await getDailySales(shop, 7);
+  assert.equal(Object.values(resumed.days).filter(Boolean).length, 4);
   assert.equal((await request("/auth/callback?auth_code=not-an-api-code&state=" + csrf)).status, 400);
   assert.equal((await request("/auth/callback?code=test&main_account_id=-1&state=" + csrf)).status, 400);
   assert.equal((await request("/auth/callback?code=test&main_account_id=77&state=wrong")).status, 403);
