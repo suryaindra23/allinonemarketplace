@@ -114,8 +114,8 @@ test("hosted callback connects a real shop through the PostgreSQL adapter", { sk
   t.after(async () => {
     globalThis.fetch = actualFetch;
     await new Promise((resolve) => server.close(resolve));
-    await pool.query("DELETE FROM marketplace_shopee_connections WHERE partner_id=7654321");
-    for (const table of ["marketplace_api_cache", "marketplace_api_health", "marketplace_workspaces", "marketplace_shopee_sales_cache"]) await pool.query(`DELETE FROM ${table} WHERE partner_id=7654321`);
+    await pool.query("DELETE FROM marketplace_shopee_connections WHERE partner_id IN (7654321,7654300)");
+    for (const table of ["marketplace_api_cache", "marketplace_api_health", "marketplace_workspaces", "marketplace_shopee_sales_cache"]) await pool.query(`DELETE FROM ${table} WHERE partner_id IN (7654321,7654300)`);
     await pool.end();
   });
   let cookie = "", csrf = "";
@@ -163,5 +163,17 @@ test("hosted callback connects a real shop through the PostgreSQL adapter", { sk
   assert.equal(affiliate.writable, true); assert.equal(affiliate.candidates.length, 1); assert.equal(affiliate.sendingEnabled, false);
   const health = await (await request("/api/api-health")).json();
   assert.ok(health.endpoints.some((row) => row.endpoint.includes("ads/get_total_balance") && row.state === "available"));
+  const integrationKey = "shpk" + "b2".repeat(32);
+  const saved = await request("/api/integrations/credentials", { method: "POST", body: JSON.stringify({ kind: "ads", partnerId: 7654300, partnerKey: integrationKey }) });
+  assert.equal(saved.status, 200); assert.ok(!(await saved.text()).includes(integrationKey));
+  const integrationAuth = await (await request("/api/integrations/auth?kind=ads")).json();
+  assert.equal(new URL(integrationAuth.url).searchParams.get("partner_id"), "7654300");
+  assert.equal((await request("/auth/callback?integration=ads&code=ads-test&shop_id=42&state=" + csrf + ".affiliate")).status, 403);
+  assert.equal((await request("/auth/callback?integration=ads&code=ads-test&shop_id=42&state=" + csrf + ".ads")).status, 302);
+  const connectedIntegrations = await (await request("/api/integrations")).json();
+  assert.equal(connectedIntegrations.integrations.find((p) => p.kind === "ads").shops.length, 1);
+  assert.equal((await (await request("/api/status")).json()).shops.length, 4);
+  const storedCredentials = await pool.query("SELECT data FROM marketplace_workspaces WHERE partner_id=7654321 AND name='integrations'");
+  assert.ok(!JSON.stringify(storedCredentials.rows).includes(integrationKey));
   assert.equal((await request("/api/imports/upload", { method: "POST", body: "{}" })).status, 503);
 });

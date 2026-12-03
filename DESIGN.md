@@ -43,3 +43,5 @@ Pencarian `marketplace analytics dashboard light` menghasilkan gaya Data-Dense D
 - KPI mempertahankan pengelompokan periode, angka tabular dan penekanan hari ini; tidak menambahkan metrik atau ilustrasi contoh ke produksi.
 - Pada ponsel, formulir login tampil lebih dulu, diikuti pengantar singkat. Font input 16 piksel menghindari zoom otomatis dan tombol tampilkan sandi memiliki target 44 piksel.
 - Formulir, tombol dan navigasi memakai transisi warna 160 ms, tanpa perpindahan posisi saat ditekan. Reduced motion menghapus transisi.
+- Integrasi tambahan ditampilkan sebagai dua baris terstruktur di Kelola toko, dengan Partner ID, kesiapan kredensial, jumlah toko terotorisasi dan hasil pembacaan API dipisahkan. Formulir key dilipat dan tidak pernah diisi ulang dari server.
+- Sumber koneksi pada tabel iklan membedakan API toko utama dari Ads Monitoring; kredensial tersedia dan toko diotorisasi tidak dilabeli sebagai API berhasil terbaca.

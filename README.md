@@ -144,3 +144,15 @@ Otorisasi akun utama/subaccount: callback menerima `code` dengan `main_account_i
 - Integrasi tetap untuk toko penjual. Dashboard memakai penjualan, promosi dan Ads sesuai respons API; tidak meminta data pribadi pembeli. Pengiriman undangan AMS dan penerapan perubahan kampanye tetap tidak aktif sampai endpoint, izin dan batas operasinya terverifikasi.
 
 Pada Vercel, satu permintaan memiliki anggaran kerja API 35 detik. Panggilan yang masih mengantre tidak dimulai setelah anggaran habis. Penjualan mengambil maksimal 3 hari per toko per permintaan, terbaru dahulu, dan menyimpan setiap hari yang sudah lengkap; pemeriksaan berikutnya melanjutkan hari yang tersisa. Hari yang terputus tidak ditulis sebagai omzet nol. Laporan bulanan membaca performa iklan harian tanpa meminta saldo atau rincian kampanye, dan pembacaan penjualan/iklan berjalan bersamaan.
+
+## API Affiliate dan Ads Monitoring
+
+**Kelola toko → Integrasi tambahan** menampilkan dua aplikasi tambahan: Affiliate Marketing Solution Management dan Ads Service. Simpan Live Partner ID/Key pada aplikasi yang sesuai, lalu pilih **Otorisasi Affiliate** atau **Otorisasi Ads Monitoring**. Setiap aplikasi memerlukan persetujuan toko sendiri; otorisasi toko utama tidak otomatis berlaku pada kedua aplikasi ini.
+
+Partner Key yang disimpan melalui formulir dienkripsi AES-256-GCM di workspace `integrations`, menggunakan kunci enkripsi server yang sudah tersedia. Respons dashboard hanya mengembalikan Partner ID, kesiapan kredensial, daftar toko dan hasil pembacaan endpoint; key dan token tidak dikirim kembali. PostgreSQL memakai namespace Partner ID/lingkungan masing-masing untuk token, cache dan kesehatan API. Koneksi utama tidak ditimpa. File lokal berada di `data/integrations/` dengan izin 0600 dan diabaikan Git. Alternatif konfigurasi tersedia melalui variabel pada `.env.example`; pengaturan tersimpan lewat dashboard memiliki prioritas.
+
+Callback memakai `/auth/callback?integration=affiliate` atau `integration=ads`, dengan state yang terikat ke sesi dan jenis aplikasi. Daftarkan domain HTTPS dashboard pada kedua aplikasi Shopee. Tidak perlu menempelkan URL redirect secara manual.
+
+Untuk toko yang sudah diotorisasi pada Ads Monitoring, pembacaan Ads menggunakan Partner ID/Key dan token aplikasi Ads Service. Tabel iklan menunjukkan sumber koneksinya. Toko lainnya tetap menggunakan API toko utama. Pembacaan memakai cache 5 menit, penggabungan permintaan identik dan batas waktu API yang sama. Integrasi ini hanya dapat memanggil endpoint GET pembacaan Ads; perubahan kampanye tidak diaktifkan.
+
+Integrasi Affiliate pada tahap ini menyimpan kredensial dan otorisasi toko. Pengiriman undangan AMS tetap belum diaktifkan sampai endpoint, izin dan kuota pengiriman yang sebenarnya terverifikasi; memiliki Partner Key atau menyelesaikan otorisasi tidak dianggap bukti undangan sudah bisa dikirim.

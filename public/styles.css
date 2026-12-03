@@ -381,6 +381,17 @@ dialog .control-label { display: flex; margin-top: 20px; }
 @media (max-width: 760px) { #affiliateSummary { grid-template-columns: repeat(2, minmax(0, 1fr)); } .affiliate-forms input { max-width: 100%; min-width: 0; } }
 .daterange:has(.control-label) { align-items: flex-end; }
 .status, .src { font-size: 12px; }
+.integration-item { padding: 24px 0; border-top: 1px solid var(--border); }
+.integration-item:last-child { padding-bottom: 0; }
+.integration-item h3 { font-size: 17px; margin: 0; }
+.integration-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 0 0 16px; }
+.integration-facts dt { font-size: 12px; color: var(--muted); }
+.integration-facts dd { margin: 4px 0 0; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.integration-item summary { min-height: 44px; padding: 10px 0; font-size: 14px; font-weight: 550; }
+.integration-form { padding: 12px 0; }
+.integration-form .input { width: 100%; min-width: 0; }
+.integration-form .btn { justify-self: start; }
+@media (max-width: 760px) { .integration-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 html { scroll-padding-top: 72px; }
 @media (min-width: 761px) and (max-width: 1488px) { .filter-bar { margin-left: 24px; margin-right: 24px; } }
 @media (max-width: 760px) {

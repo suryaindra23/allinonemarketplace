@@ -255,6 +255,11 @@
 
     <!-- TOKO -->
     <section id="tab-toko" class="tab" hidden>
+      <section class="card" aria-labelledby="integrationsTitle">
+        <div class="card-head"><div><h2 id="integrationsTitle">Integrasi tambahan</h2><p class="section-description">Affiliate dan Ads Monitoring memiliki kredensial serta otorisasi toko masing-masing.</p></div><button class="btn" id="refreshIntegrations" type="button">Muat integrasi</button></div>
+        <p class="small muted" id="integrationMessage" role="status" aria-live="polite"></p>
+        <div id="integrationList"><p class="empty">Memuat konfigurasi integrasi…</p></div>
+      </section>
       <div class="card">
         <div class="card-head"><h2>Toko terhubung</h2><button class="btn" id="refreshShopMetadata" type="button">Perbarui info toko</button></div>
         <div class="table-wrap"><table id="shopTable"></table></div>

@@ -1,5 +1,6 @@
 import { createAffiliatePanel } from "./affiliate.js";
 import { createAdsReviewPanel } from "./ads-review.js";
+import { createIntegrationPanel } from "./integrations.js";
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -94,6 +95,7 @@ const state = {
 };
 const affiliatePanel = createAffiliatePanel({ api });
 const adsReviewPanel = createAdsReviewPanel({ api });
+const integrationPanel = createIntegrationPanel({ api });
 
 // Warna mengikuti toko (urutan tetap di daftar toko), bukan peringkat.
 // Lebih dari 8 toko: 7 pertama berwarna, sisanya digabung "Lainnya".
@@ -662,7 +664,7 @@ function renderAds() {
   const mHead = `<th>Biaya</th><th>Omzet iklan</th><th>ROAS</th><th>Pesanan</th><th>Klik</th><th>Dilihat</th><th>CTR</th><th>CPC</th>`;
   $("#adsShopTable").innerHTML = `
     <thead><tr><th>Toko</th>${mHead}<th>Saldo</th></tr></thead>
-    <tbody>${perShop.map(({ s, m }) => `<tr><td class="name"><i class="dot" style="background:${shopColor(s.id)}"></i>${esc(s.name)}</td>${metricCells(m)}<td>${s.balance == null ? "–" : rp(s.balance)}</td></tr>`).join("")}</tbody>
+    <tbody>${perShop.map(({ s, m }) => `<tr><td><div class="name"><i class="dot" style="background:${shopColor(s.id)}"></i>${esc(s.name)}</div>${s.adsSource ? `<div class="sub">${esc(s.adsSource)}</div>` : ""}</td>${metricCells(m)}<td>${s.balance == null ? "–" : rp(s.balance)}</td></tr>`).join("")}</tbody>
     ${perShop.length > 1 ? `<tfoot><tr><td>Total</td>${metricCells(tot)}<td>${hasBalance ? rp(balance) : "–"}</td></tr></tfoot>` : ""}`;
 
   const camps = shops.flatMap((s) => (s.campaigns ?? []).map((c) => ({ ...c, shop: s }))).sort((a, b) => b.expense - a.expense);
@@ -1049,7 +1051,7 @@ async function renderCurrent(filterOnly = false) {
       if (state.report && state.reportKey === reportQuery()) renderReport();
       else await loadReport();
     }
-    if (tab === "toko") { renderShops(); await loadApiHealth(); }
+    if (tab === "toko") { renderShops(); await Promise.all([loadApiHealth(), integrationPanel.load()]); }
     if (tab === "affiliate") await affiliatePanel.load();
     $("#updated").textContent = `Diperbarui ${new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" })} WIB`;
   } catch (e) {

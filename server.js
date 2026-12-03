@@ -17,6 +17,7 @@ import { createAdsReviewService } from "./lib/ads-review.js";
 import { shopCurrency, assertSingleCurrency } from "./lib/currencies.js";
 import { apiHealth, invalidateShopApi, withApiBudget } from "./lib/api-runtime.js";
 import { onlineShopStore, withOnlineShops } from "./lib/online-shops.js";
+import { integrations } from "./lib/integration-store.js";
 
 const auth = createAuth(config.auth);
 const affiliates = createAffiliateStore({ file: path.join(config.dataDir, "affiliates", "workspace.json"), getShops: () => allShops().shops, today, writable: !config.serverless });
@@ -82,6 +83,9 @@ function reportParams(q) {
 }
 
 const routes = {
+  "GET /api/integrations": async () => ({ integrations: await integrations.list() }),
+  "POST /api/integrations/credentials": async (_q, body) => { const result = await integrations.save(body); memo.clear(); return result; },
+  "GET /api/integrations/auth": async (q, _body, session) => ({ url: await integrations.authUrl(q.get("kind"), session.csrf) }),
   "GET /api/ads/review": async (q) => listAdsReview(q.get("shopId")),
   "POST /api/ads/review/settings": async (_q, body) => withWorkspace("ads-review", (service) => service.configure(body)),
   "POST /api/ads/review/run": async (_q, body) => withWorkspace("ads-review", async (service) => ({ report: await service.run(body.shopId) })),
@@ -180,6 +184,7 @@ const routes = {
           days,
           campaigns: shopCampaigns(s, from, to) ?? d.campaigns ?? [],
           balance: d.balance ?? null,
+          adsSource: d.adsSource ?? (s.source === "import" ? "Upload laporan" : null),
           errors: d.adErrors ?? [],
         };
       }),
@@ -304,6 +309,14 @@ export async function handleRequest(req, res) {
     if (config.serverless && storedWrites.includes(url.pathname)) throw httpError(503, "Penyimpanan permanen belum diaktifkan pada versi online. Gunakan dashboard lokal untuk laporan dan koneksi toko.");
     // Redirect otorisasi Shopee (jika SHOPEE_REDIRECT_URL diarahkan ke dashboard ini).
     if (url.pathname === "/auth/callback") {
+      if (url.searchParams.has("integration")) {
+        await integrations.exchange(url.searchParams.get("integration"), {
+          code: url.searchParams.get("code"), state: url.searchParams.get("state"),
+          shopId: url.searchParams.has("shop_id") ? url.searchParams.get("shop_id") : undefined,
+          mainAccountId: url.searchParams.has("main_account_id") ? url.searchParams.get("main_account_id") : undefined,
+        }, current.csrf, allShops().shops);
+        memo.clear(); res.writeHead(302, { Location: "/?connected=1#toko" }); return res.end();
+      }
       if (url.searchParams.get("state") !== current.csrf) throw httpError(403, "Otorisasi tidak sesuai sesi. Buka ulang otorisasi dari tab Toko.");
       const code = url.searchParams.get("code");
       const shopId = url.searchParams.has("shop_id") ? Number(url.searchParams.get("shop_id")) : undefined;
