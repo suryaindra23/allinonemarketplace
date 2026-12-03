@@ -30,3 +30,16 @@ Dials: ENERGY 1 / RHYTHM 2 / MOTION 1.
 - ROAS 9 dan ketiadaan batas biaya berasal dari jawaban pengguna; bidang peringatan biaya tetap kosong dan minimum evaluasi 0.
 - Filter mata uang mendahului pilihan toko agar total tidak mencampur IDR, MYR atau mata uang lainnya. Label biaya evaluasi mengikuti mata uang toko yang dipilih.
 - Status API memakai tabel per toko dengan waktu pemeriksaan dan kategori hasil aktual; status belum diperiksa tidak digambarkan sebagai izin tersedia.
+
+## UI/UX Pro Max, 3 Desember 2026
+
+Design Read: dashboard operasional marketplace untuk tim pengelola toko, terang dengan aksen oranye, ENERGY 1 / RHYTHM 2 / MOTION 1.
+
+Pencarian `marketplace analytics dashboard light` menghasilkan gaya Data-Dense Dashboard: hierarki data, filter terlihat, tabel mudah dipindai dan biaya visual rendah. Pola landing Enterprise Gateway pada hasil yang sama tidak digunakan karena bukan alur aplikasi ini. Palet biru dan font Fira yang disarankan tidak menggantikan pilihan oranye dan font sistem yang sudah ditetapkan pengguna. Panduan heading hierarchy dan font-size scale dipakai untuk menjaga urutan judul dan angka.
+
+- Header dipadatkan; navigasi mendatar tetap terlihat saat menggulir, dengan offset fokus 72 piksel agar kontrol tidak tertutup.
+- Kondisi koneksi normal ditunjukkan pada ringkasan sumber, bukan banner peringatan. Keterbatasan unggahan dijelaskan di tempat unggahan.
+- Mata uang dan pilihan toko disatukan dalam bidang filter putih; disclosure memiliki batas kontrol dan target sentuh 44 piksel.
+- KPI mempertahankan pengelompokan periode, angka tabular dan penekanan hari ini; tidak menambahkan metrik atau ilustrasi contoh ke produksi.
+- Pada ponsel, formulir login tampil lebih dulu, diikuti pengantar singkat. Font input 16 piksel menghindari zoom otomatis dan tombol tampilkan sandi memiliki target 44 piksel.
+- Formulir, tombol dan navigasi memakai transisi warna 160 ms, tanpa perpindahan posisi saat ditekan. Reduced motion menghapus transisi.

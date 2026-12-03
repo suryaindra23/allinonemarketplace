@@ -120,3 +120,11 @@ Status penyimpanan membedakan koneksi toko PostgreSQL dari upload laporan, affil
 ## Tindak lanjut timeout sinkronisasi, 3 Desember 2026
 
 Pemeriksaan browser lanjutan menemukan HTTP 504 pada riwayat penjualan dan laporan untuk pilihan banyak toko. Catatan log kosong di atas hanya berlaku pada pemeriksaan awal modul, bukan seluruh sesi. Anggaran API 35 detik, penyimpanan harian bertahap, serta pengurangan endpoint laporan ditambahkan untuk menangani temuan ini. Tes membuktikan anggaran permintaan terisolasi, pekerjaan yang ditunda tidak dijalankan, satu hari yang sudah selesai tetap tersimpan dan pemeriksaan berikutnya melanjutkan hari lain tanpa menulis hari tertunda sebagai nol.
+
+## UI/UX Pro Max, 3 Desember 2026
+
+- Hard gate PASS untuk lingkup perubahan: login dan enam menu diuji pada server QA lokal terpisah dengan label DEMO. Tidak ada data, kandidat atau aturan produksi yang ditambahkan. Lebar dokumen sama dengan viewport 320, 375, 768, 1024 dan 1440 piksel pada pemeriksaan dashboard; enam menu juga diperiksa di 375 piksel. Log error browser kosong.
+- Purpose gate PASS: komposisi tetap berfokus pada pilihan toko, periode dan perbandingan; hasil gaya Data-Dense Dashboard dipakai, pola landing Enterprise Gateway tidak diterapkan. Oranye dan font sistem dipertahankan sesuai DESIGN.md. Tidak menambah font unduhan, ikon, gambar atau dependensi.
+- Liveliness PASS: ENERGY 1 / RHYTHM 2 / MOTION 1 dipertahankan; angka hari ini menjadi fokus, header lebih ringkas, filter menjadi satu bidang kontrol, dan formulir login muncul sebelum pengantar di ponsel. Tombol masuk berada pada posisi bawah 564 piksel dalam viewport 375×812.
+- Craftsmanship PASS: login QA berhasil; tampil/sembunyikan sandi, tema terang/gelap, pencarian toko kosong, buka/tutup pilihan toko, enam tautan menu dan muat ulang data dijalankan. Fokus keyboard pada summary terlihat dengan outline solid. Kontrol yang diperbesar mempunyai tinggi minimal 44 piksel; input ponsel 16 piksel. Transisi hanya warna dan dinonaktifkan lewat prefers-reduced-motion pada CSS.
+- Kontras teks PASS untuk pasangan token yang dipakai: teks utama/latar 14,38:1 terang dan 16,15:1 gelap; teks sekunder/bidang putih 6,25:1 dan bidang gelap 8,41:1; teks tombol utama 5,82:1 terang dan 10,08:1 gelap. Tema gelap juga diperiksa dengan screenshot ponsel, bukan hanya diasumsikan dari tema terang.

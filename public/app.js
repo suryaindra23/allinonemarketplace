@@ -369,6 +369,7 @@ let salesRequest = 0;
 
 async function loadSales() {
   clearTimeout(salesPoll);
+  if (!state.sales) $("#salesKpis").innerHTML = '<div class="empty">Mengambil penjualan toko pilihan…</div>';
   const request = ++salesRequest;
   const selection = shopsParam();
   const data = await api(`/api/sales?days=365&shops=${selection}`);
@@ -951,7 +952,7 @@ async function refreshAfterImport() {
   store.set("selectedShops", ids);
   state.sales = state.promo = state.ads = state.report = null;
   $("#modeBadge").hidden = !state.status.demo;
-  $("#demoNote").hidden = !state.status.demo && state.status.storageWritable;
+  $("#demoNote").hidden = !state.status.demo && (state.status.storageWritable || state.status.onlineShopsEnabled);
   renderShopFilter();
   await Promise.all([loadImports(), loadReport()]);
   renderWorkspaceStatus();
@@ -1006,15 +1007,17 @@ function renderWorkspaceStatus() {
   const connected = shops.filter((shop) => shop.source === "api").length;
   $("#workspaceStatus").innerHTML = `<span><strong>${shops.length}</strong> toko ${state.status.demo ? "contoh" : "dalam ruang kerja"}</span><span><strong>${imports}</strong> dari laporan</span><span><strong>${connected}</strong> terhubung API</span><a href="#toko">Kelola sumber data</a>`;
   if (!state.status.storageWritable) {
-    $("#demoNote").hidden = false;
-    $("#demoNote").textContent = `${state.status.onlineShopsEnabled ? "Koneksi toko online aktif. Token, aturan iklan, evaluasi, dan rencana affiliate disimpan di database. Upload laporan tersedia melalui dashboard lokal." : "Koneksi toko online belum siap. Buka Kelola toko untuk melihat konfigurasi yang perlu dilengkapi."}`;
+    $("#demoNote").hidden = state.status.onlineShopsEnabled && !state.status.demo;
+    if (!state.status.onlineShopsEnabled) $("#demoNote").textContent = "Koneksi toko online belum siap. Buka Kelola toko untuk melihat konfigurasi yang perlu dilengkapi.";
     $("#upFiles").disabled = true;
     $("#upShop").disabled = true;
     $("#drop").setAttribute("aria-disabled", "true");
     $("#drop").title = "Upload tersedia pada dashboard lokal sampai penyimpanan online diaktifkan.";
     $("#drop b").textContent = "Unggah laporan";
-    $("#drop").lastChild.textContent = " Unggahan belum tersedia pada pratinjau online.";
+    $("#drop").lastChild.textContent = " Unggahan tersedia di dashboard lokal.";
   }
+  $("#uploadAvailability").hidden = state.status.storageWritable;
+  $("#uploadAvailability").textContent = "Unggah laporan tersedia di dashboard lokal. Di versi online, gunakan toko yang sudah dihubungkan melalui Shopee.";
 }
 
 async function renderCurrent(filterOnly = false) {
@@ -1089,7 +1092,7 @@ async function boot() {
   state.sales = state.promo = state.ads = state.report = state.imports = null;
   $("#modeBadge").hidden = !state.status.demo;
   $("#modeBadge").textContent = "DEMO";
-  $("#demoNote").hidden = !state.status.demo && state.status.storageWritable;
+  $("#demoNote").hidden = !state.status.demo && (state.status.storageWritable || state.status.onlineShopsEnabled);
   setSeg("#salesRange", (x) => Number(x.dataset.days) === state.salesDays);
   setSeg("#adsPreset", (x) => x.dataset.p === state.adsPreset);
   renderShopFilter();
