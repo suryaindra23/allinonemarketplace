@@ -1,5 +1,6 @@
 const $ = (selector) => document.querySelector(selector);
 let setup = false;
+const dashboardDestination = () => /^#(connections|toko|brand|penjualan|promosi|iklan|laporan|affiliate)$/.test(location.hash) ? `/${location.hash}` : "/";
 
 async function initialize() {
   $("#loginRetry").hidden = true;
@@ -8,7 +9,7 @@ async function initialize() {
     const response = await fetch("/api/session");
     if (!response.ok) throw new Error("Akses belum dapat diperiksa. Coba lagi.");
     const session = await response.json();
-    if (session.authenticated) return location.replace("/");
+    if (session.authenticated) return location.replace(dashboardDestination());
     setup = session.needsSetup;
     if (!session.configured && !setup) {
       $("#loginDescription").textContent = "Akun admin belum disiapkan. Hubungi pengelola untuk mengaktifkan akses dashboard.";
@@ -59,7 +60,7 @@ $("#loginForm").addEventListener("submit", async (event) => {
     });
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || "Belum berhasil masuk. Coba lagi.");
-    location.replace("/");
+    location.replace(dashboardDestination());
   } catch (error) {
     message.textContent = error.message || "Server tidak dapat dihubungi. Coba lagi.";
   } finally {
