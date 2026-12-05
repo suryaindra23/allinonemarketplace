@@ -2,13 +2,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import { createIntegrationService } from "../lib/integrations.js";
+import { affiliateShopCatalog } from "../lib/app-categories.js";
 
 function fixture() {
   let data = { profiles: {} };
   const stores = new Map(), calls = [];
   const key = "shpk" + "a1".repeat(32);
   const service = createIntegrationService({
-    defaults: { affiliate: { partnerId: 101, partnerKey: "" }, ads: { partnerId: 102, partnerKey: "" } },
+    defaults: { affiliate: { partnerId: 101, partnerKey: "" }, ads: { partnerId: 102, partnerKey: "" }, brand: { partnerId: 103, partnerKey: "" } },
     secret: "s".repeat(64), namespace: "999:live", primaryPartnerId: 999, writable: true, redirectUrl: "https://dashboard.example.test/auth/callback",
     settings: { read: async () => structuredClone(data), update: async (fn) => fn(data) },
     connections: async (profile) => {
@@ -53,8 +54,29 @@ test("integration credentials are encrypted, never returned and cannot replace t
   await assert.rejects(() => f.service.save({ kind: "ads", partnerId: 999, partnerKey: f.key }), { status: 400 });
   await assert.rejects(() => f.service.save({ kind: "main", partnerId: 101, partnerKey: f.key }), { status: 400 });
   await assert.rejects(() => f.service.save({ kind: "ads", partnerId: 102, partnerKey: "invalid" }), { status: 400 });
+  await assert.rejects(() => f.service.save({ kind: "ads", partnerId: 101, partnerKey: f.key }), { status: 400 });
   f.data().profiles.ads = { partnerId: 102, keyBlob: f.data().profiles.affiliate.keyBlob };
   await assert.rejects(() => f.service.list(), { status: 503 });
+});
+
+test("Brand Portal never falls through to seller authorization or token exchange", async () => {
+  const f = fixture();
+  await f.service.save({ kind: "brand", partnerId: 103, partnerKey: f.key });
+  const brand = (await f.service.list()).find((app) => app.kind === "brand");
+  assert.equal(brand.category, "Brand Portal Service"); assert.equal(brand.configured, true);
+  assert.equal(brand.authorizationSupported, false); assert.equal(brand.shops.length, 0);
+  await assert.rejects(() => f.service.authUrl("brand", "csrf"), { status: 409 });
+  await assert.rejects(() => f.service.exchange("brand", { code: "code", shopId: 42, state: "csrf.brand" }, "csrf"), { status: 409 });
+  assert.equal(f.calls.length, 0);
+});
+
+test("AMS shop catalog includes authorized child shops and preserves manual planning stores", () => {
+  const shops = affiliateShopCatalog([{ id: "shopee-42", shopId: 42, name: "Primary", source: "api" }, { id: "import-1", name: "Import", source: "import" }, { id: "demo", source: "demo" }], [{ shopId: 42, name: "Authorized" }, { shopId: 46, name: "Child" }]);
+  assert.equal(shops.length, 3);
+  assert.equal(shops.find((shop) => shop.shopId === 42).name, "Primary");
+  assert.equal(shops.find((shop) => shop.shopId === 42).amsAuthorized, true);
+  assert.equal(shops.find((shop) => shop.id === "shopee-46").amsAuthorized, true);
+  assert.equal(shops.find((shop) => shop.id === "import-1").amsAuthorized, false);
 });
 
 test("each authorization binds partner, callback integration and session state", async () => {

@@ -985,8 +985,8 @@ $("#fileTable").addEventListener("click", async (e) => {
   }
 });
 
-const TABS = ["penjualan", "promosi", "iklan", "laporan", "affiliate", "toko"];
-const currentTab = () => (TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "penjualan");
+const TABS = ["penjualan", "promosi", "iklan", "laporan", "affiliate", "brand", "toko"];
+const currentTab = () => location.hash === "#connections" ? "toko" : (TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "penjualan");
 
 function showError(e) {
   console.error(e);
@@ -1000,7 +1000,8 @@ const PAGE_COPY = {
   promosi: ["Promosi toko", "Periksa promosi yang berjalan dan jadwal promosi berikutnya."],
   iklan: ["Kinerja iklan", "Tinjau biaya dan hasil iklan sebelum mengatur anggaran toko."],
   laporan: ["Laporan bulanan", "Gabungkan data toko, tinjau biaya iklan, dan unduh rekap Excel."],
-  toko: ["Kelola toko", "Periksa sumber data toko dan hubungkan akun melalui otorisasi Shopee."],
+  toko: ["Koneksi API", "Kelola aplikasi, kategori dan otorisasi Shopee secara terpisah."],
+  brand: ["Brand Portal", "Koneksi analitik brand melalui aplikasi Brand Portal Service."],
   affiliate: ["Affiliate AMS", "Kelola kandidat dan rencana kolaborasi dengan target hingga 1.000 per toko per hari."],
 };
 function renderWorkspaceStatus() {
@@ -1035,7 +1036,8 @@ async function renderCurrent(filterOnly = false) {
     if (a.dataset.tab === tab) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   });
-  $("#filterBar").hidden = ["toko", "affiliate"].includes(tab);
+  $("#filterBar").hidden = ["toko", "affiliate", "brand"].includes(tab);
+  $("#moduleSource").hidden = true;
   const section = $(`#tab-${tab}`);
   section.setAttribute("aria-busy", "true");
   $("#updated").textContent = "Memuat data toko…";
@@ -1051,8 +1053,9 @@ async function renderCurrent(filterOnly = false) {
       if (state.report && state.reportKey === reportQuery()) renderReport();
       else await loadReport();
     }
-    if (tab === "toko") { renderShops(); await Promise.all([loadApiHealth(), integrationPanel.load()]); }
+    if (tab === "toko") { renderShops(); if (!filterOnly || !document.querySelector("#integrationList .integration-item")) await Promise.all([loadApiHealth(), integrationPanel.load()]); }
     if (tab === "affiliate") await affiliatePanel.load();
+    if (currentTab() === tab) await integrationPanel.context(tab);
     $("#updated").textContent = `Diperbarui ${new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" })} WIB`;
   } catch (e) {
     $("#updated").textContent = "Pembaruan belum berhasil";

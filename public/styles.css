@@ -391,6 +391,14 @@ dialog .control-label { display: flex; margin-top: 20px; }
 .integration-form { padding: 12px 0; }
 .integration-form .input { width: 100%; min-width: 0; }
 .integration-form .btn { justify-self: start; }
+.integration-links { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-bottom: 12px; font-size: 14px; }
+.integration-links a { min-height: 44px; display: inline-flex; align-items: center; text-underline-offset: 3px; color: var(--accent); }
+.module-source { max-width: 1440px; margin: 0 auto 16px; padding: 12px 20px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-panel); display: flex; align-items: center; gap: 8px 20px; flex-wrap: wrap; font-size: 13px; }
+.module-source span, .module-source p { color: var(--muted); }
+.module-source p { flex-basis: 100%; margin: 0; }
+.module-source a { color: var(--accent); min-height: 28px; display: inline-flex; align-items: center; }
+@media (max-width: 1488px) { .module-source { margin-left: 24px; margin-right: 24px; } }
+@media (max-width: 760px) { .module-source { margin-left: 16px; margin-right: 16px; padding: 12px 14px; } }
 @media (max-width: 760px) { .integration-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 html { scroll-padding-top: 72px; }
 @media (min-width: 761px) and (max-width: 1488px) { .filter-bar { margin-left: 24px; margin-right: 24px; } }

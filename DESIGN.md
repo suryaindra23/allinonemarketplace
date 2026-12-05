@@ -45,3 +45,11 @@ Pencarian `marketplace analytics dashboard light` menghasilkan gaya Data-Dense D
 - Formulir, tombol dan navigasi memakai transisi warna 160 ms, tanpa perpindahan posisi saat ditekan. Reduced motion menghapus transisi.
 - Integrasi tambahan ditampilkan sebagai dua baris terstruktur di Kelola toko, dengan Partner ID, kesiapan kredensial, jumlah toko terotorisasi dan hasil pembacaan API dipisahkan. Formulir key dilipat dan tidak pernah diisi ulang dari server.
 - Sumber koneksi pada tabel iklan membedakan API toko utama dari Ads Monitoring; kredensial tersedia dan toko diotorisasi tidak dilabeli sebagai API berhasil terbaca.
+
+## Pemetaan kategori, 6 Desember 2026
+
+- Koneksi API menampilkan empat aplikasi dengan nama, kategori, fungsi modul, Partner ID dan status aktual. Tautan modul membawa pengguna ke alur kerja yang sesuai.
+- Penjualan/promosi/laporan mengikuti Seller In House, iklan menjelaskan sumber Ads Service, dan Affiliate membedakan toko AMS terotorisasi dari toko rencana manual.
+- Brand Portal memiliki halaman kesiapan sendiri; tidak menampilkan grafik atau data Seller dengan label brand. Keterbatasan integrasi ditulis di dekat kontrol yang belum tersedia.
+- Nama kategori pada konteks modul berfungsi sebagai keterangan sumber, bukan badge promosi. Tetap memakai ENERGY 1 / RHYTHM 2 / MOTION 1 dan font sistem.
+- Draft formulir hanya ditahan di memori halaman saat pembaruan status, tidak disimpan di browser storage dan tidak diisi ulang dari key server.

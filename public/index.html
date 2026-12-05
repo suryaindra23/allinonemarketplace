@@ -32,7 +32,8 @@
     <a href="#iklan" data-tab="iklan">Iklan</a>
     <a href="#laporan" data-tab="laporan">Laporan</a>
     <a href="#affiliate" data-tab="affiliate">Affiliate AMS</a>
-    <a href="#toko" data-tab="toko">Kelola toko</a>
+    <a href="#brand" data-tab="brand">Brand Portal</a>
+    <a href="#connections" data-tab="toko">Koneksi API</a>
   </nav>
 
   <section class="page-heading" aria-labelledby="pageTitle">
@@ -40,6 +41,7 @@
     <div class="heading-actions"><span id="updated" class="muted small"></span><button id="refreshBtn" class="btn" type="button">Muat ulang data</button></div>
   </section>
   <div class="workspace-status" id="workspaceStatus" aria-label="Status sumber data"></div>
+  <aside class="module-source" id="moduleSource" aria-label="Sumber API modul" hidden></aside>
   <section class="filter-bar" id="filterBar" aria-label="Pilihan toko">
     <label class="control-label">Mata uang<select class="input" id="currencyFilter" aria-label="Mata uang toko"></select></label>
     <details id="shopPicker"><summary>Pilih toko <span id="selectedCount"></span></summary>
@@ -254,9 +256,12 @@
     </section>
 
     <!-- TOKO -->
+    <section id="tab-brand" class="tab" hidden>
+      <div class="card"><h2>Analitik Brand Portal</h2><p id="brandStatus"></p><p class="muted" id="brandLimitation"></p><p>Data penjualan toko tidak dilabeli sebagai data Brand Portal. Gunakan aplikasi Brand Portal Service untuk menyiapkan koneksi brand tersendiri.</p><a class="btn callback-link" href="#connections">Atur koneksi Brand Portal</a></div>
+    </section>
     <section id="tab-toko" class="tab" hidden>
       <section class="card" aria-labelledby="integrationsTitle">
-        <div class="card-head"><div><h2 id="integrationsTitle">Integrasi tambahan</h2><p class="section-description">Affiliate dan Ads Monitoring memiliki kredensial serta otorisasi toko masing-masing.</p></div><button class="btn" id="refreshIntegrations" type="button">Muat integrasi</button></div>
+        <div class="card-head"><div><h2 id="integrationsTitle">Aplikasi Shopee dan kategori</h2><p class="section-description">Setiap aplikasi memiliki fungsi, kredensial dan otorisasi sendiri. Izin aktual mengikuti hasil API, bukan hanya kategori aplikasi.</p></div><button class="btn" id="refreshIntegrations" type="button">Muat koneksi</button></div>
         <p class="small muted" id="integrationMessage" role="status" aria-live="polite"></p>
         <div id="integrationList"><p class="empty">Memuat konfigurasi integrasi…</p></div>
       </section>
@@ -266,7 +271,7 @@
       </div>
       <div class="card">
         <div class="card-head"><h2>Hubungkan toko / subaccount baru</h2></div>
-        <div id="connectBox"></div>
+        <div id="connectBox" tabindex="-1"></div>
       </div>
       <div class="card"><div class="card-head"><h2>Akses API per toko</h2><button class="btn" id="refreshApiHealth" type="button">Muat status API</button></div><p class="muted small">Status berdasarkan panggilan API yang benar-benar dilakukan. Buka Penjualan, Promosi, atau Iklan untuk memeriksa akses. Data pribadi pembeli tidak diminta.</p><div class="table-wrap"><table id="apiHealthTable"></table></div><p class="muted small">Pengiriman undangan AMS dan penerapan perubahan iklan belum diaktifkan. Aturan, evaluasi, keputusan, dan rencana affiliate disimpan di database saat penyimpanan online siap.</p></div>
     </section>

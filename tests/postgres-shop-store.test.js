@@ -15,11 +15,15 @@ test("token encryption rejects tampering, swapped shops and different environmen
   assert.throws(() => createTokenCipher("other".repeat(16), "123:live").decrypt(1, blob));
 });
 
-test("PostgreSQL persists shops, isolates environments and serializes token refresh", { skip: !process.env.TEST_DATABASE_URL }, async (t) => {
+test("PostgreSQL persists shops, isolates environments and serializes token refresh", { skip: !process.env.TEST_DATABASE_URL, timeout: 15000 }, async (t) => {
   const pool = new Pool({ connectionString: process.env.TEST_DATABASE_URL });
   const partnerId = Math.floor(Date.now() / 1000);
   const options = { pool, partnerId, environment: "live", encryptionKey: "test-key".repeat(8) };
   const store = createPostgresShopStore(options);
+  await store.workspace("initialization", {}, async () => {
+    const nested = createPostgresShopStore({ ...options, environment: "nested-test" });
+    assert.deepEqual(await nested.list(), []);
+  });
   t.after(async () => {
     await pool.query("DELETE FROM marketplace_shopee_connections WHERE partner_id=$1", [partnerId]);
     await pool.query("DELETE FROM marketplace_shopee_sales_cache WHERE partner_id=$1", [partnerId]);
@@ -65,13 +69,13 @@ test("PostgreSQL persists shops, isolates environments and serializes token refr
   assert.equal(await secondInstance.cached(42, "test-cache"), null);
 });
 
-test("hosted callback connects a real shop through the PostgreSQL adapter", { skip: !process.env.TEST_DATABASE_URL }, async (t) => {
+test("hosted callback connects a real shop through the PostgreSQL adapter", { skip: !process.env.TEST_DATABASE_URL, timeout: 15000 }, async (t) => {
   const { passwordHash } = await import("../lib/auth.js");
   const fs = await import("node:fs");
   const temp = fs.mkdtempSync("/tmp/marketplace-online-test-");
   t.after(() => fs.rmSync(temp, { recursive: true, force: true }));
   Object.assign(process.env, { VERCEL: "1", NODE_ENV: "production", DATABASE_URL: process.env.TEST_DATABASE_URL,
-    DASHBOARD_DATA_DIR: temp, DEMO: "false", MCPSHOPEE_DIR: "/tmp/marketplace-empty-mcp", SHOPEE_PARTNER_ID: "7654321", SHOPEE_PARTNER_KEY: "test-only-key",
+    DASHBOARD_DATA_DIR: temp, DEMO: "false", MCPSHOPEE_DIR: "/tmp/marketplace-empty-mcp", SHOPEE_PARTNER_ID: "7654321", SHOPEE_PARTNER_KEY: "test-only-key", SHOPEE_ADS_PARTNER_ID: "7654300", SHOPEE_AFFILIATE_PARTNER_KEY: "",
     SHOPEE_REDIRECT_URL: "https://dashboard.example.test/auth/callback", DASHBOARD_ADMIN_EMAIL: "test@example.test",
     DASHBOARD_PASSWORD_HASH: await passwordHash("Test hosted passphrase"), DASHBOARD_SESSION_SECRET: "s".repeat(64) });
   const actualFetch = globalThis.fetch;
@@ -175,5 +179,12 @@ test("hosted callback connects a real shop through the PostgreSQL adapter", { sk
   assert.equal((await (await request("/api/status")).json()).shops.length, 4);
   const storedCredentials = await pool.query("SELECT data FROM marketplace_workspaces WHERE partner_id=7654321 AND name='integrations'");
   assert.ok(!JSON.stringify(storedCredentials.rows).includes(integrationKey));
+  const applications = (await (await request("/api/applications")).json()).applications;
+  assert.equal(applications.length, 4);
+  assert.equal(applications.find((app) => app.kind === "seller").shops.length, 4);
+  assert.equal(applications.find((app) => app.kind === "ads").shops.length, 1);
+  assert.equal(applications.find((app) => app.kind === "brand").authorizationSupported, false);
+  assert.ok(!JSON.stringify(applications).includes(integrationKey));
+  assert.equal((await request("/api/integrations/auth?kind=brand")).status, 409);
   assert.equal((await request("/api/imports/upload", { method: "POST", body: "{}" })).status, 503);
 });

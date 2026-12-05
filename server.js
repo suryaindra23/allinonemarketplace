@@ -18,18 +18,19 @@ import { shopCurrency, assertSingleCurrency } from "./lib/currencies.js";
 import { apiHealth, invalidateShopApi, withApiBudget } from "./lib/api-runtime.js";
 import { onlineShopStore, withOnlineShops } from "./lib/online-shops.js";
 import { integrations } from "./lib/integration-store.js";
+import { SELLER_APP, affiliateShopCatalog } from "./lib/app-categories.js";
 
 const auth = createAuth(config.auth);
-const affiliates = createAffiliateStore({ file: path.join(config.dataDir, "affiliates", "workspace.json"), getShops: () => allShops().shops, today, writable: !config.serverless });
 const adsReview = createAdsReviewService({ file: path.join(config.dataDir, "ads-review", "workspace.json"), getShops: () => allShops().shops,
   getDaily: (shop, from, to) => shopDaily(shop, from, to, { wantSales: false }), today, addDays, writable: !config.serverless });
 
 async function withWorkspace(name, fn) {
+  const shops = name === "affiliates" ? affiliateShopCatalog(allShops().shops, await integrations.affiliateShops()) : allShops().shops;
   const store = await onlineShopStore();
-  if (!store) return fn(name === "ads-review" ? adsReview : affiliates);
+  if (!store) return fn(name === "ads-review" ? adsReview : createAffiliateStore({ file: path.join(config.dataDir, "affiliates", "workspace.json"), getShops: () => shops, today, writable: !config.serverless }));
   const initial = name === "ads-review" ? { rules: {}, reports: {}, decisions: {} } : { shops: {} };
   return store.workspace(name, initial, async (storage) => {
-    const common = { file: "", storage, writable: true, getShops: () => allShops().shops, today };
+    const common = { file: "", storage, writable: true, getShops: () => shops, today };
     const service = name === "ads-review" ? createAdsReviewService({ ...common, addDays, getDaily: (shop, from, to) => shopDaily(shop, from, to, { wantSales: false }) }) : createAffiliateStore(common);
     return fn(service);
   });
@@ -83,6 +84,10 @@ function reportParams(q) {
 }
 
 const routes = {
+  "GET /api/applications": async () => ({ applications: [{ ...SELLER_APP, partnerId: config.shopee.partnerId, configured: hasCredentials(),
+    environment: config.shopee.host.includes("test") ? "Test" : "Live", shops: allShops().shops.filter((shop) => shop.source === "api").map(label), endpoints: await apiHealth(),
+    callbackConfigured: !config.shopee.redirectUrl.includes("example.com"), authorizationSupported: true, writable: !config.serverless || config.onlineShopsEnabled,
+    limitation: "Akses aktual ditentukan oleh izin aplikasi dan otorisasi setiap toko." }, ...await integrations.list()] }),
   "GET /api/integrations": async () => ({ integrations: await integrations.list() }),
   "POST /api/integrations/credentials": async (_q, body) => { const result = await integrations.save(body); memo.clear(); return result; },
   "GET /api/integrations/auth": async (q, _body, session) => ({ url: await integrations.authUrl(q.get("kind"), session.csrf) }),

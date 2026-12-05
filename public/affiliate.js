@@ -48,7 +48,7 @@ export function createAffiliatePanel({ api }) {
     finally { if (request === requestId) { loading = false; controls(); } }
     if (request !== requestId) return;
     data = result;
-    $("#affiliateShop").innerHTML = result.shops.map((shop) => `<option value="${escape(shop.id)}">${escape(shop.name)}</option>`).join("");
+    $("#affiliateShop").innerHTML = result.shops.map((shop) => `<option value="${escape(shop.id)}">${escape(shop.name)} · ${shop.amsAuthorized ? "AMS diotorisasi" : "Rencana manual"}</option>`).join("");
     $("#affiliateShop").value = result.selectedShopId;
     $("#affiliateDate").textContent = `${result.day} · batas hari mengikuti zona waktu dashboard`;
     $("#affiliateEmpty").hidden = result.shops.length > 0;

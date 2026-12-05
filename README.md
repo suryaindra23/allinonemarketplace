@@ -156,3 +156,18 @@ Callback memakai `/auth/callback?integration=affiliate` atau `integration=ads`, 
 Untuk toko yang sudah diotorisasi pada Ads Monitoring, pembacaan Ads menggunakan Partner ID/Key dan token aplikasi Ads Service. Tabel iklan menunjukkan sumber koneksinya. Toko lainnya tetap menggunakan API toko utama. Pembacaan memakai cache 5 menit, penggabungan permintaan identik dan batas waktu API yang sama. Integrasi ini hanya dapat memanggil endpoint GET pembacaan Ads; perubahan kampanye tidak diaktifkan.
 
 Integrasi Affiliate pada tahap ini menyimpan kredensial dan otorisasi toko. Pengiriman undangan AMS tetap belum diaktifkan sampai endpoint, izin dan kuota pengiriman yang sebenarnya terverifikasi; memiliki Partner Key atau menyelesaikan otorisasi tidak dianggap bukti undangan sudah bisa dikirim.
+
+## Kategori aplikasi Shopee
+
+Pusat **Koneksi API** tersedia di `/#connections` (alamat lama `/#toko` tetap berlaku). `GET /api/applications` mengembalikan katalog empat aplikasi tanpa key atau token:
+
+| Aplikasi | Kategori | Modul dashboard |
+| --- | --- | --- |
+| Sunrise Ads APP, 2056994 | Seller In House System | Penjualan, pesanan, promosi, laporan toko |
+| Sunrise App Ads Monitoring, 2057260 | Ads Service | Performa harian, saldo, kampanye, evaluasi iklan |
+| Sunrise Ads Affiliate, 2057261 | Affiliate Marketing Solution Management | Toko yang diotorisasi AMS, kandidat dan rencana kolaborasi |
+| Sunrise App, 2056721 | Brand Portal Service | Halaman kesiapan integrasi brand, terpisah dari toko penjual |
+
+Kategori merupakan pemetaan fungsi aplikasi, bukan bukti setiap endpoint sudah mendapat izin. Tiap modul menampilkan sumber API; laporan menggabungkan penjualan Seller dan pembacaan iklan sesuai koneksi Ads per toko. Katalog AMS memasukkan toko turunan yang dikembalikan otorisasi Affiliate dan membedakannya dari toko untuk rencana manual. Kandidat dan antrean lama tetap tersimpan pada workspace dan ID toko yang sama.
+
+Partner ID pada formulir mengikuti profil konfigurasi agar kategori tidak tertukar. Untuk mengganti aplikasi pada kategori yang sama, pengelola memperbarui variabel Partner ID profil terlebih dahulu. Penyimpanan token dan key tetap terpisah per aplikasi. Brand Portal dapat dicatat dengan profil sendiri, tetapi pembuatan tautan otorisasi dan penukaran token ditolak (409) sampai alur dan endpoint Brand Portal terverifikasi. Modul ini tidak menggunakan data Seller sebagai analitik Brand Portal dan tidak menampilkan laporan contoh sebagai data brand asli. Pembacaan performa AMS dan pengiriman undangan masih belum diimplementasikan.
