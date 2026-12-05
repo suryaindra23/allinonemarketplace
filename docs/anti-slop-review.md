@@ -1,5 +1,13 @@
 # Pemeriksaan dashboard dan login
 
+## Tampilan ringan, 6 Desember 2026
+
+- Hard gate: login QA berhasil; data contoh tetap berlabel DEMO dan tidak memakai data produksi. Lebar dokumen sama dengan viewport 375 piksel pada Penjualan, Affiliate dan Koneksi API, serta 320 piksel pada Koneksi API. Log error browser kosong.
+- Purpose gate: panel datar, login satu formulir, font sistem dan tanpa aset/dependensi baru. Info API serta evaluasi iklan dilipat untuk mengutamakan data utama.
+- Liveliness: arah saat ini ENERGY 1 / RHYTHM 1 / MOTION 1 sesuai DESIGN.md. Screenshot desktop dan ponsel diperiksa pada tema terang; tema gelap tetap tersedia, tetapi screenshot gelap untuk revisi ini belum diperiksa ulang.
+- Craftsmanship: login, perpindahan Penjualan/Iklan/Affiliate/Koneksi, empat profil koneksi, dan disclosure Info API/evaluasi diperiksa di browser. Catatan request server QA membuktikan modul affiliate, evaluasi, dan koneksi tidak dimuat saat Penjualan pertama dibuka; masing-masing dimuat saat dibutuhkan. Resize tidak menambah request API pada sesi ini.
+- Ukuran: JavaScript awal Penjualan turun dari 79.709 menjadi 58.238 byte sebelum kompresi (sekitar 27%, tidak termasuk theme.js yang tidak berubah). Ini pengukuran ukuran sumber, bukan skor kecepatan jaringan atau LCP. Tiga tes auth/Vercel lulus.
+
 Tanggal: 29 November 2026. Mode: during, pilihan sesi pengguna.
 Lingkup: login, shell dashboard, filter toko, lima halaman operasional, dan proteksi server lokal.
 Hasil: PASS untuk implementasi lokal yang diperiksa. Deployment Vercel dan keberhasilan otorisasi Shopee belum termasuk hasil ini.

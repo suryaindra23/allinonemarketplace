@@ -37,17 +37,15 @@
   </nav>
 
   <section class="page-heading" aria-labelledby="pageTitle">
-    <div><p class="eyebrow">Operasional marketplace</p><h1 id="pageTitle">Penjualan</h1><p id="pageDescription" class="muted">Memuat ringkasan toko Anda…</p></div>
+    <div><h1 id="pageTitle">Penjualan</h1><p id="pageDescription" hidden>Memuat ringkasan toko Anda…</p></div>
     <div class="heading-actions"><span id="updated" class="muted small"></span><button id="refreshBtn" class="btn" type="button">Muat ulang data</button></div>
   </section>
-  <div class="workspace-status" id="workspaceStatus" aria-label="Status sumber data"></div>
-  <aside class="module-source" id="moduleSource" aria-label="Sumber API modul" hidden></aside>
+  <div class="workspace-bar"><div class="workspace-status" id="workspaceStatus" aria-label="Status sumber data"></div><details class="module-info" id="moduleDetails"><summary>Info API</summary><aside class="module-source" id="moduleSource" aria-label="Sumber API modul" hidden></aside></details></div>
   <section class="filter-bar" id="filterBar" aria-label="Pilihan toko">
     <label class="control-label">Mata uang<select class="input" id="currencyFilter" aria-label="Mata uang toko"></select></label>
     <details id="shopPicker"><summary>Pilih toko <span id="selectedCount"></span></summary>
       <div class="shop-picker-content"><label for="shopSearch">Cari nama toko</label><input id="shopSearch" class="input" type="search" placeholder="Ketik nama atau username toko" /><div class="filters" id="shopFilter"></div><p id="shopSearchEmpty" class="muted" hidden>Tidak ada toko yang cocok dengan pencarian.</p></div>
     </details>
-    <span class="muted small">Pilihan toko berlaku untuk grafik dan laporan.</span>
   </section>
   <p id="globalMessage" class="global-message" role="status" aria-live="polite" hidden></p>
 
@@ -59,7 +57,7 @@
 
       <div class="card">
         <div class="card-head">
-          <div><h2>Bagaimana tren omzet toko?</h2><p class="section-description">Bandingkan kontribusi penjualan tiap toko sepanjang periode pilihan.</p></div>
+          <h2>Tren omzet</h2>
           <div class="seg" id="salesRange">
             <button data-days="7">7 hari</button>
             <button data-days="30" class="on">30 hari</button>
@@ -110,7 +108,7 @@
         </div>
       </div>
       <div class="kpis" id="adsKpis"></div>
-      <section class="card" id="adsReviewPanel" aria-labelledby="adsReviewTitle">
+      <details class="card advanced-panel" id="adsReviewDisclosure"><summary>Evaluasi dan rencana perbaikan iklan</summary><section id="adsReviewPanel" aria-labelledby="adsReviewTitle">
         <div class="card-head"><div><h2 id="adsReviewTitle">Evaluasi dan rencana perbaikan</h2><p class="section-description">Target awal ROAS 9×, tanpa batas biaya. Rencana perlu ditinjau dan disetujui; belum diterapkan otomatis ke Shopee.</p></div><a href="https://seller.shopee.co.id" target="_blank" rel="noopener noreferrer">Buka Seller Centre</a></div>
         <div class="card-head"><label class="control-label">Toko untuk aturan<select id="adsReviewShop" class="select"></select></label><span class="muted small" id="adsReviewStatus"></span></div>
         <p id="adsReviewMessage" class="review-message" role="status" aria-live="polite"></p>
@@ -132,7 +130,7 @@
           <p class="muted small">Rencana jeda disiapkan hanya dari data kampanye API dan hari evaluasi yang lengkap. Periksa usia kampanye, atribusi dan kebutuhan bisnis sebelum menyetujui. Persetujuan dicatat, tetapi perubahan tetap diterapkan manual di Seller Centre.</p>
           <div class="table-wrap" tabindex="0" role="region" aria-label="Rencana perubahan kampanye, dapat digeser ke samping"><table id="adsReviewProposals"></table></div>
         </div>
-      </section>
+      </section></details>
       <div class="grid2">
         <div class="card">
           <div class="card-head"><h2>Biaya iklan per hari</h2></div>

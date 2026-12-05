@@ -100,7 +100,7 @@ Data lokal disimpan di `data/affiliates/workspace.json` dengan izin file 0600, d
 
 ## Evaluasi iklan dan persetujuan rencana
 
-Di tab **Iklan → Evaluasi dan rencana perbaikan**, pilih toko dan buka **Atur evaluasi toko**. Target awal mengikuti permintaan pengguna: ROAS 9×, tanpa peringatan batas biaya harian dan minimum biaya 0. Periode awal 7 hari penuh sebelum hari ini, dapat diubah menjadi 14 atau 30 hari. Batas peringatan biaya tidak mengubah atau membatasi anggaran kampanye Shopee.
+Di tab **Iklan**, buka **Evaluasi dan rencana perbaikan iklan**, pilih toko lalu buka **Atur evaluasi toko**. Modul evaluasi dimuat saat bagian ini dibuka. Target awal mengikuti permintaan pengguna: ROAS 9×, tanpa peringatan batas biaya harian dan minimum biaya 0. Periode awal 7 hari penuh sebelum hari ini, dapat diubah menjadi 14 atau 30 hari. Batas peringatan biaya tidak mengubah atau membatasi anggaran kampanye Shopee.
 
 Aktifkan checkbox evaluasi otomatis dan simpan aturan. Selama server lokal berjalan, penjadwal memeriksa pekerjaan setiap menit dan mengevaluasi toko yang aktif paling sering sekali setiap 60 menit. Saat server dimulai ulang, toko yang sudah waktunya dievaluasi akan diproses kembali. **Evaluasi sekarang** dapat dipakai tanpa menunggu jadwal.
 

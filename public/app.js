@@ -1,7 +1,3 @@
-import { createAffiliatePanel } from "./affiliate.js";
-import { createAdsReviewPanel } from "./ads-review.js";
-import { createIntegrationPanel } from "./integrations.js";
-
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
@@ -93,9 +89,19 @@ const state = {
   adsFrom: null,
   adsTo: null,
 };
-const affiliatePanel = createAffiliatePanel({ api });
-const adsReviewPanel = createAdsReviewPanel({ api });
-const integrationPanel = createIntegrationPanel({ api });
+const panelModules = {
+  affiliate: ["./affiliate.js", "createAffiliatePanel"],
+  review: ["./ads-review.js", "createAdsReviewPanel"],
+  connections: ["./integrations.js", "createIntegrationPanel"],
+};
+const panels = new Map();
+function loadPanel(kind) {
+  if (!panels.has(kind)) {
+    const [file, factory] = panelModules[kind];
+    panels.set(kind, import(file).then((module) => module[factory]({ api })).catch((error) => { panels.delete(kind); throw error; }));
+  }
+  return panels.get(kind);
+}
 
 // Warna mengikuti toko (urutan tetap di daftar toko), bukan peringkat.
 // Lebih dari 8 toko: 7 pertama berwarna, sisanya digabung "Lainnya".
@@ -1008,7 +1014,7 @@ function renderWorkspaceStatus() {
   const shops = state.status.shops;
   const imports = shops.filter((shop) => shop.source === "import").length;
   const connected = shops.filter((shop) => shop.source === "api").length;
-  $("#workspaceStatus").innerHTML = `<span><strong>${shops.length}</strong> toko ${state.status.demo ? "contoh" : "dalam ruang kerja"}</span><span><strong>${imports}</strong> dari laporan</span><span><strong>${connected}</strong> terhubung API</span><a href="#toko">Kelola sumber data</a>`;
+  $("#workspaceStatus").innerHTML = `<span><strong>${shops.length}</strong> toko${state.status.demo ? " contoh" : ""}</span>${imports ? `<span>${imports} dari laporan</span>` : ""}${connected ? `<span>${connected} terhubung API</span>` : ""}<a href="#connections">Kelola koneksi</a>`;
   if (!state.status.storageWritable) {
     $("#demoNote").hidden = state.status.onlineShopsEnabled && !state.status.demo;
     if (!state.status.onlineShopsEnabled) $("#demoNote").textContent = "Koneksi toko online belum siap. Buka Kelola toko untuk melihat konfigurasi yang perlu dilengkapi.";
@@ -1038,6 +1044,7 @@ async function renderCurrent(filterOnly = false) {
   });
   $("#filterBar").hidden = ["toko", "affiliate", "brand"].includes(tab);
   $("#moduleSource").hidden = true;
+  $("#moduleDetails").hidden = tab === "toko";
   const section = $(`#tab-${tab}`);
   section.setAttribute("aria-busy", "true");
   $("#updated").textContent = "Memuat data toko…";
@@ -1046,16 +1053,16 @@ async function renderCurrent(filterOnly = false) {
     if (tab === "promosi") state.promo ? renderPromo() : await loadPromo();
     if (tab === "iklan") {
       state.ads ? renderAds() : await loadAds();
-      await adsReviewPanel.load();
+      if ($("#adsReviewDisclosure").open) await (await loadPanel("review")).load();
     }
     if (tab === "laporan") {
       if (!state.imports) loadImports().catch(showError);
       if (state.report && state.reportKey === reportQuery()) renderReport();
       else await loadReport();
     }
-    if (tab === "toko") { renderShops(); if (!filterOnly || !document.querySelector("#integrationList .integration-item")) await Promise.all([loadApiHealth(), integrationPanel.load()]); }
-    if (tab === "affiliate") await affiliatePanel.load();
-    if (currentTab() === tab) await integrationPanel.context(tab);
+    if (tab === "toko") { renderShops(); if (!filterOnly || !document.querySelector("#integrationList .integration-item")) await Promise.all([loadApiHealth(), (await loadPanel("connections")).load()]); }
+    if (tab === "affiliate") await (await loadPanel("affiliate")).load();
+    if (currentTab() === tab && (tab === "brand" || $("#moduleDetails").open)) await (await loadPanel("connections")).context(tab);
     $("#updated").textContent = `Diperbarui ${new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" })} WIB`;
   } catch (e) {
     $("#updated").textContent = "Pembaruan belum berhasil";
@@ -1106,6 +1113,14 @@ async function boot() {
 }
 
 window.addEventListener("hashchange", () => { clearTimeout(salesPoll); salesRequest++; renderCurrent(true); });
+$("#moduleDetails").addEventListener("toggle", async () => {
+  if (!$("#moduleDetails").open || !state.ready) return;
+  try { await (await loadPanel("connections")).context(currentTab()); } catch (error) { showError(error); }
+});
+$("#adsReviewDisclosure").addEventListener("toggle", async () => {
+  if (!$("#adsReviewDisclosure").open || !state.ready) return;
+  try { await (await loadPanel("review")).load(); } catch (error) { showError(error); }
+});
 document.addEventListener("visibilitychange", () => { clearTimeout(salesPoll); if (!document.hidden && state.ready && currentTab() === "penjualan") loadSales().catch(showError); });
 $("#refreshBtn").addEventListener("click", async () => {
   const button = $("#refreshBtn");
@@ -1128,7 +1143,10 @@ $("#logoutBtn").addEventListener("click", async () => {
 let rz;
 window.addEventListener("resize", () => {
   clearTimeout(rz);
-  rz = setTimeout(() => renderCurrent(true), 150);
+  rz = setTimeout(() => {
+    if (currentTab() === "penjualan" && state.sales) renderSales();
+    if (currentTab() === "iklan" && state.ads) renderAds();
+  }, 150);
 });
 if (new URLSearchParams(location.search).has("connected")) history.replaceState(null, "", "/#toko");
 
