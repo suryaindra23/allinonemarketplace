@@ -15,6 +15,7 @@ export function createProductsPanel({ api }) {
     $("productShop").disabled = busy || !data?.shops.length;
     $("productStatus").disabled = busy || !data?.selectedShopId;
     $("productPrevious").disabled = busy || offsets.length < 2;
+    $("productRepairScheduler").disabled = busy;
     $("productNext").disabled = busy || page.nextOffset === null;
     $("productSelection").innerHTML = selected.size ? `<ul class="product-selection">${[...selected].map(([id,item]) => `<li><span>${escape(item.name)} <span class="muted small">${id}</span><small class="muted product-metrics">Terjual: ${escape(number(item.sold))} · Stok: ${escape(number(item.stock))}</small></span><button type="button" class="btn" data-remove-product="${id}" aria-label="Hapus ${escape(item.name)} dari pilihan" ${busy ? "disabled" : ""}>Hapus</button></li>`).join("")}</ul>` : '<p class="muted">Belum ada produk dipilih. Centang produk pada daftar di bawah.</p>';
   }
@@ -33,11 +34,12 @@ export function createProductsPanel({ api }) {
   function renderSettings() {
     $("productAutoBoost").checked = data.rule.enabled;
     $("productScheduler").textContent = `${data.scheduler.message}${data.lastTickAt ? ` Pemeriksaan terakhir: ${date(data.lastTickAt)}.` : " Belum ada pemeriksaan worker tercatat."}`;
+    $("productRepairScheduler").hidden = data.scheduler.mode === "local";
     $("productNextRun").textContent = data.rule.enabled ? `Jadwal berikutnya: ${date(data.rule.nextRunAt)}.${data.rule.lastAttemptAt ? "" : " Proses pertama dijalankan pada pemeriksaan worker berikutnya."}` : "Jadwal otomatis tidak aktif.";
     const result = data.rule.lastResult;
     $("productResult").textContent = result ? `${date(result.at)} · ${result.message}${result.failed?.length ? " " + result.failed.map((item) => `${item.id}: ${item.reason}`).join("; ") : ""}${result.note ? " " + result.note : ""}` : "Belum ada proses naikkan produk.";
     $("productHistory").innerHTML = (data.rule.history || []).map((result) => `<p>${escape(date(result.at))} · ${escape(result.message)}</p>`).join("") || '<p class="muted">Belum ada riwayat.</p>';
-    saved = draft(); controls();
+    saved = JSON.stringify({itemIds:data.rule.itemIds,enabled:data.rule.enabled}); controls();
   }
   async function loadPage(offset = 0) {
     if (!data?.selectedShopId) { page = { items: [], nextOffset: null, offset: 0, total: 0 }; renderTable(); return; }
@@ -76,6 +78,16 @@ export function createProductsPanel({ api }) {
   $("productSearch").addEventListener("input", renderTable);
   $("productSort").addEventListener("change", renderTable);
   $("productAutoBoost").addEventListener("change", controls);
+  $("productRepairScheduler").addEventListener("click", () => work(async () => {
+    const dirty = draft() !== saved; const enabledDraft = $("productAutoBoost").checked;
+    $("productRepairMessage").textContent = "Memasang pemicu jadwal Supabase…";
+    try {
+      const result=await post("/api/products/scheduler/repair",{});
+      data=await api(`/api/products/settings?shopId=${encodeURIComponent(data.selectedShopId || "")}`);
+      renderSettings(); if (dirty) $("productAutoBoost").checked=enabledDraft;
+      $("productRepairMessage").textContent=result.message;
+    } catch(error) { $("productRepairMessage").textContent=error.message; throw error; }
+  }));
   $("productTable").addEventListener("change", (event) => {
     const input = event.target.closest("[data-product-id]"); if (!input) return;
     const id = Number(input.dataset.productId);

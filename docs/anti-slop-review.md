@@ -1,5 +1,11 @@
 # Pemeriksaan dashboard dan login
 
+## Pemulihan pemicu naikkan produk, 10 Desember 2026
+
+- Temuan: GitHub Actions hanya mencatat dua pemanggilan manual sejak pemasangan; tidak ada event schedule pada pemeriksaan sekitar 17.47 WIB. Heartbeat dashboard masih 07.49 WIB. Riwayat Sambal Ibu membuktikan boost manual berhasil 5/5 pada 07.51 dan 17.46 WIB, bukan eksekusi otomatis 4 jam.
+- Perubahan: pemicu Supabase per menit dipasang melalui aksi admin terlindungi login/CSRF. SQL job memakai referensi Vault, bukan secret mentah; nama stabil per Partner ID/lingkungan mencegah job ganda. Pemicu baru memakai endpoint dan reservasi produk yang sama. Tidak menghapus cooldown atau mengganti pilihan produk pengguna.
+- Validasi lokal: 34 tes lulus dan 2 tes PostgreSQL opsional dilewati. Tes baru memeriksa namespace job, referensi Vault tanpa secret pada command/respons, create/update secret, rollback pemasangan, penolakan konfigurasi tidak aman dan proteksi endpoint. Validasi eksekusi Supabase produksi masih harus dilakukan setelah deployment.
+
 ## Akses Chat Toko, 10 Desember 2026
 
 - Hard gate: daftar memakai toko API yang terhubung, tanpa percakapan atau jumlah pesan buatan. Label menyebut akses Webchat resmi dan API pembaca chat yang belum terverifikasi. Tautan wilayah berasal dari daftar domain tetap; tidak membawa token atau otomatis mengganti akun toko.

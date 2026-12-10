@@ -62,6 +62,7 @@ test("Vercel handler includes login assets, accepts parsed bodies and blocks tem
   assert.equal(status.demo, true);
   const products = await (await request("/api/products/settings")).json();
   assert.equal(products.scheduler.ready,false);
+  assert.equal((await request("/api/products/scheduler/repair",{method:"POST",body:"{}"})).status,503);
   assert.deepEqual(products.shops,[]);
   assert.equal((await request("/api/products/boost",{method:"POST",body:JSON.stringify({shopId:"demo"})})).status,404);
   assert.equal((await request("/api/auth/url")).status, 503);

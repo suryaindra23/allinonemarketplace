@@ -16,12 +16,13 @@ import { createAffiliateStore } from "./lib/affiliates.js";
 import { createAdsReviewService } from "./lib/ads-review.js";
 import { shopCurrency, assertSingleCurrency } from "./lib/currencies.js";
 import { apiHealth, invalidateShopApi, withApiBudget } from "./lib/api-runtime.js";
-import { onlineShopStore, withOnlineShops } from "./lib/online-shops.js";
+import { onlineShopStore, onlineDatabasePool, withOnlineShops } from "./lib/online-shops.js";
 import { integrations } from "./lib/integration-store.js";
 import { SELLER_APP, affiliateShopCatalog } from "./lib/app-categories.js";
 import crypto from "node:crypto";
 import { createProductClient } from "./lib/products.js";
 import { createFileBoostWorkspace, createProductBoostService } from "./lib/product-boost.js";
+import { installProductScheduler } from "./lib/product-scheduler.js";
 
 const auth = createAuth(config.auth);
 const localBoostWorkspace = createFileBoostWorkspace(path.join(config.dataDir, "product-boost", "workspace.json"), !config.serverless);
@@ -37,10 +38,12 @@ function boostScheduler() {
 const productBoost = createProductBoostService({ workspace: boostWorkspace, client: createProductClient(), getShops: () => allShops().shops, scheduler: boostScheduler });
 async function productSettings(shopId) {
   const result = await productBoost.settings(shopId);
-  const lastTickAt = await boostWorkspace((storage) => storage.read().lastTickAt || null);
+  const worker = await boostWorkspace((storage) => { const data = storage.read(); return { lastTickAt: data.lastTickAt || null, source: data.lastTickSource || null, installation: data.schedulerInstallation || null }; });
+  const { lastTickAt } = worker;
+  if (worker.source === "supabase") result.scheduler = { ...result.scheduler, mode: "supabase", message: "Supabase memeriksa jadwal setiap menit, termasuk ketika dashboard ditutup. Jeda minimal 4 jam dan cooldown Shopee tetap berlaku." };
   if (config.serverless && (!lastTickAt || Date.now() - lastTickAt > 45 * 60000)) result.scheduler = { ...result.scheduler, ready: false,
-    message: "Worker online belum terdeteksi dalam 45 menit terakhir. Jadwal otomatis belum dapat diaktifkan; periksa GitHub Actions." };
-  return { ...result, lastTickAt };
+    message: "Worker tidak aktif: belum ada pemeriksaan dalam 45 menit terakhir. Gunakan Perbaiki jadwal online untuk memasang pemicu Supabase." };
+  return { ...result, lastTickAt, schedulerInstallation: worker.installation };
 }
 const adsReview = createAdsReviewService({ file: path.join(config.dataDir, "ads-review", "workspace.json"), getShops: () => allShops().shops,
   getDaily: (shop, from, to) => shopDaily(shop, from, to, { wantSales: false }), today, addDays, writable: !config.serverless });
@@ -105,6 +108,13 @@ function reportParams(q) {
 }
 
 const routes = {
+  "POST /api/products/scheduler/repair": async () => {
+    if (!config.serverless || !config.onlineShopsEnabled) throw httpError(503, "Perbaikan ini memerlukan database Supabase pada aplikasi online.");
+    const installation = await installProductScheduler(await onlineDatabasePool(), { partnerId: config.shopee.partnerId,
+      environment: config.shopee.host.includes("test") ? "test" : "live", secret: config.productBoost.cronSecret, origin: new URL(config.shopee.redirectUrl).origin });
+    await boostWorkspace((storage) => { const data=storage.read(); data.schedulerInstallation=installation; storage.save(data); });
+    return { installation, message: "Jadwal Supabase dipasang. Tunggu pemeriksaan otomatis pertama dalam sekitar satu menit." };
+  },
   "GET /api/products/settings": async (q) => productSettings(q.get("shopId")),
   "GET /api/products": async (q) => productBoost.list(q.get("shopId"), Number(q.get("offset") || 0), q.get("status") || "NORMAL"),
   "GET /api/products/selected": async (q) => ({ items: await productBoost.selected(q.get("shopId")) }),
@@ -317,7 +327,7 @@ export async function handleRequest(req, res) {
       if (req.method !== "POST") return send(res, 405, { error: "Gunakan POST." });
       return await withOnlineShops(() => withApiBudget(40000, async () => {
         if (!boostScheduler().ready) throw httpError(503, "Worker produk belum dikonfigurasi.");
-        await boostWorkspace((storage) => { const data = storage.read(); data.lastTickAt = Date.now(); storage.save(data); });
+        await boostWorkspace((storage) => { const data = storage.read(); data.lastTickAt = Date.now(); data.lastTickSource = req.headers["x-product-scheduler"] === "supabase" ? "supabase" : "external"; storage.save(data); });
         return send(res, 200, await productBoost.runDue({ limit: 2, deadline: Date.now() + 35000 }));
       }));
     }
