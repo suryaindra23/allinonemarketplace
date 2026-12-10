@@ -23,6 +23,7 @@ test("durable per-shop 4 hour reservation prevents concurrent/manual/restart rep
   await f.service.configure({ shopId:"b",enabled:true,itemIds:[3] });
   await Promise.all([f.service.runDue(),f.recreate().runDue()]);
   assert.equal(f.writes.length,2);
+  assert.equal((await f.service.settings("a")).rule.lastResult.trigger,"automatic");
   await assert.rejects(f.service.run("a",true), /Belum waktunya/);
   await f.service.configure({ shopId:"a",enabled:false,itemIds:[1] });
   await f.service.configure({ shopId:"a",enabled:true,itemIds:[5] });
@@ -90,4 +91,9 @@ test("zero stock holds execution and short worker budgets leave unclaimed jobs d
   assert.equal((await f.service.runDue({deadline:f.clock.at+1000})).processed,0);
   assert.equal((await f.service.settings("a")).rule.lastAttemptAt,null);
   assert.equal(f.writes.length,0);
+});
+test("manual boost history is distinguished from scheduled execution",async(t)=>{
+  const f=fixture(t);await f.service.configure({shopId:"a",enabled:false,itemIds:[1]});
+  const result=await f.service.run("a",true);assert.equal(result.trigger,"manual");
+  assert.equal((await f.service.settings("a")).rule.history[0].trigger,"manual");
 });

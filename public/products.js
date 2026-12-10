@@ -2,6 +2,7 @@ const escape = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&":
 const date = (value) => value ? new Date(value).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "short" }) + " WIB" : "Belum ada";
 const statusLabel = { NORMAL: "Aktif", UNLIST: "Diarsipkan", BANNED: "Diblokir", REVIEWING: "Ditinjau" };
 const number = (value) => value == null ? "Belum tersedia" : Number(value).toLocaleString("id-ID");
+const trigger = (result) => result.trigger === "automatic" ? " · Otomatis" : result.trigger === "manual" ? " · Manual" : "";
 export function createProductsPanel({ api }) {
   const $ = (id) => document.getElementById(id);
   let data = null, page = { items: [], nextOffset: null, offset: 0, total: 0 }, offsets = [0], selected = new Map(), saved = "", busy = false, request = 0;
@@ -34,13 +35,13 @@ export function createProductsPanel({ api }) {
   function renderSettings() {
     $("productAutoBoost").checked = data.rule.enabled;
     $("productScheduler").textContent = `${data.scheduler.message}${data.lastTickAt ? ` Pemeriksaan terakhir: ${date(data.lastTickAt)}.` : " Belum ada pemeriksaan worker tercatat."}`;
-    $("productRepairScheduler").hidden = data.scheduler.mode === "local";
+    $("productRepairScheduler").hidden = data.scheduler.mode === "local" || (data.scheduler.mode === "supabase" && data.scheduler.ready);
     $("productSchedulerAdmin").hidden = !data.schedulerInstallation?.requiresAdmin;
     $("productSchedulerSql").value = data.schedulerInstallation?.adminSql || "";
     $("productNextRun").textContent = data.rule.enabled ? `Jadwal berikutnya: ${date(data.rule.nextRunAt)}.${data.rule.lastAttemptAt ? "" : " Proses pertama dijalankan pada pemeriksaan worker berikutnya."}` : "Jadwal otomatis tidak aktif.";
     const result = data.rule.lastResult;
-    $("productResult").textContent = result ? `${date(result.at)} · ${result.message}${result.failed?.length ? " " + result.failed.map((item) => `${item.id}: ${item.reason}`).join("; ") : ""}${result.note ? " " + result.note : ""}` : "Belum ada proses naikkan produk.";
-    $("productHistory").innerHTML = (data.rule.history || []).map((result) => `<p>${escape(date(result.at))} · ${escape(result.message)}</p>`).join("") || '<p class="muted">Belum ada riwayat.</p>';
+    $("productResult").textContent = result ? `${date(result.at)}${trigger(result)} · ${result.message}${result.failed?.length ? " " + result.failed.map((item) => `${item.id}: ${item.reason}`).join("; ") : ""}${result.note ? " " + result.note : ""}` : "Belum ada proses naikkan produk.";
+    $("productHistory").innerHTML = (data.rule.history || []).map((result) => `<p>${escape(date(result.at))}${trigger(result)} · ${escape(result.message)}</p>`).join("") || '<p class="muted">Belum ada riwayat.</p>';
     saved = JSON.stringify({itemIds:data.rule.itemIds,enabled:data.rule.enabled}); controls();
   }
   async function loadPage(offset = 0) {
