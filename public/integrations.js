@@ -1,5 +1,5 @@
 const escape = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-const moduleNames = { penjualan: "Penjualan", promosi: "Promosi", laporan: "Laporan", iklan: "Iklan", affiliate: "Affiliate AMS", brand: "Brand Portal" };
+const moduleNames = { penjualan: "Penjualan", produk: "Produk", promosi: "Promosi", laporan: "Laporan", iklan: "Iklan", affiliate: "Affiliate AMS", brand: "Brand Portal" };
 const shortNames = { affiliate: "Affiliate", ads: "Ads Monitoring", brand: "Brand Portal" };
 
 export function createIntegrationPanel({ api }) {

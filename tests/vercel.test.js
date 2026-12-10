@@ -51,6 +51,7 @@ test("Vercel handler includes login assets, accepts parsed bodies and blocks tem
   assert.match(await callback.text(), /Selesaikan di dashboard lokal/);
   assert.equal((await request("/callback.js")).status, 200);
   assert.equal((await request("/api/status")).status, 401);
+  assert.equal((await request("/api/cron/product-boost", {method:"POST",body:"{}"})).status, 401);
   const response = await request("/api/login", { method: "POST", body: JSON.stringify({ email: "qa@example.test", password: "Test hosted passphrase" }) });
   assert.equal(response.status, 200);
   cookie = response.headers.get("set-cookie").split(";")[0];
@@ -59,6 +60,10 @@ test("Vercel handler includes login assets, accepts parsed bodies and blocks tem
   const status = await (await request("/api/status")).json();
   assert.equal(status.storageWritable, false);
   assert.equal(status.demo, true);
+  const products = await (await request("/api/products/settings")).json();
+  assert.equal(products.scheduler.ready,false);
+  assert.deepEqual(products.shops,[]);
+  assert.equal((await request("/api/products/boost",{method:"POST",body:JSON.stringify({shopId:"demo"})})).status,404);
   assert.equal((await request("/api/auth/url")).status, 503);
   for (const route of ["/api/imports/upload", "/api/imports/delete", "/api/shops/rename", "/api/auth/connect"]) assert.equal((await request(route, { method: "POST", body: "{}" })).status, 503);
   assert.equal((await request("/api/report.xlsx")).status, 200);

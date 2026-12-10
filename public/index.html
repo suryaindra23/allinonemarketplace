@@ -28,6 +28,7 @@
 
   <nav class="tabs" aria-label="Menu dashboard">
     <a href="#penjualan" data-tab="penjualan">Penjualan</a>
+    <a href="#produk" data-tab="produk">Produk</a>
     <a href="#promosi" data-tab="promosi">Promosi</a>
     <a href="#iklan" data-tab="iklan">Iklan</a>
     <a href="#laporan" data-tab="laporan">Laporan</a>
@@ -50,6 +51,32 @@
   <p id="globalMessage" class="global-message" role="status" aria-live="polite" hidden></p>
 
   <main id="mainContent" tabindex="-1">
+    <section id="tab-produk" class="tab" hidden>
+      <div id="productsPanel" aria-busy="false">
+        <div class="form-grid">
+          <label class="control-label">Toko<select class="input" id="productShop"></select></label>
+          <label class="control-label">Status produk<select class="input" id="productStatus"><option value="NORMAL">Aktif</option><option value="UNLIST">Diarsipkan</option><option value="BANNED">Diblokir</option><option value="REVIEWING">Ditinjau Shopee</option></select></label>
+        </div>
+        <p id="productMessage" role="status" aria-live="polite" class="muted"></p>
+        <form id="productBoostForm" class="card">
+          <h2>Naikkan produk setiap 4 jam</h2>
+          <p class="muted">Pilih maksimal 5 produk aktif untuk setiap toko. Produk yang sama akan dinaikkan kembali setelah jadwal dan cooldown Shopee selesai.</p>
+          <label class="check-row"><input id="productAutoBoost" type="checkbox" /> Aktifkan jadwal otomatis untuk toko ini</label>
+          <p id="productScheduler" class="muted small"></p>
+          <div id="productSelection"></div>
+          <div class="row-gap product-actions"><button type="submit" class="btn primary" id="productSave">Simpan pengaturan</button><button type="button" class="btn" id="productBoostNow">Naikkan sekarang</button><span id="productSelectedCount" class="muted small"></span></div>
+          <p id="productNextRun" class="small"></p>
+          <div id="productResult" role="status"></div>
+          <details><summary>Riwayat proses</summary><div id="productHistory"></div></details>
+        </form>
+        <section class="card" aria-labelledby="productListTitle"><div class="card-head"><h2 id="productListTitle">Daftar produk</h2><label class="control-label">Cari di halaman ini<input type="search" class="input" id="productSearch" placeholder="Nama, SKU atau ID" /></label><label class="control-label">Urutkan halaman ini<select class="input" id="productSort"><option value="sold">Terjual terbanyak</option><option value="views">Dilihat terbanyak</option><option value="stock">Stok terbanyak</option><option value="name">Nama produk</option></select></label></div>
+          <p class="muted small">Terjual dan dilihat berasal dari statistik produk Shopee tanpa rentang tanggal. Angka ini bukan penjualan 7 atau 30 hari. Urutan hanya berlaku untuk halaman yang sedang dibuka; produk hero dipilih oleh Anda.</p>
+          <p id="productSalesWarning" class="note subtle" role="status" hidden></p>
+          <div class="table-wrap" role="region" aria-label="Daftar produk, dapat digeser ke samping" tabindex="0"><table id="productTable"></table></div>
+          <div class="product-actions"><button class="btn" type="button" id="productPrevious">Sebelumnya</button><span id="productPage" class="small muted"></span><button class="btn" type="button" id="productNext">Berikutnya</button></div>
+        </section>
+      </div>
+    </section>
     <!-- PENJUALAN -->
     <section id="tab-penjualan" class="tab" hidden>
       <div id="syncNote" class="note subtle" hidden></div>

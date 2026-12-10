@@ -1,6 +1,6 @@
 const $ = (selector) => document.querySelector(selector);
 let setup = false;
-const dashboardDestination = () => /^#(connections|toko|brand|penjualan|promosi|iklan|laporan|affiliate)$/.test(location.hash) ? `/${location.hash}` : "/";
+const dashboardDestination = () => /^#(connections|toko|brand|penjualan|produk|promosi|iklan|laporan|affiliate)$/.test(location.hash) ? `/${location.hash}` : "/";
 
 async function initialize() {
   $("#loginRetry").hidden = true;

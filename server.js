@@ -19,8 +19,29 @@ import { apiHealth, invalidateShopApi, withApiBudget } from "./lib/api-runtime.j
 import { onlineShopStore, withOnlineShops } from "./lib/online-shops.js";
 import { integrations } from "./lib/integration-store.js";
 import { SELLER_APP, affiliateShopCatalog } from "./lib/app-categories.js";
+import crypto from "node:crypto";
+import { createProductClient } from "./lib/products.js";
+import { createFileBoostWorkspace, createProductBoostService } from "./lib/product-boost.js";
 
 const auth = createAuth(config.auth);
+const localBoostWorkspace = createFileBoostWorkspace(path.join(config.dataDir, "product-boost", "workspace.json"), !config.serverless);
+async function boostWorkspace(fn) {
+  const store = await onlineShopStore();
+  return store ? store.workspace("product-boost", { rules: {}, lastTickAt: null }, fn) : localBoostWorkspace(fn);
+}
+function boostScheduler() {
+  if (!config.serverless) return { ready: true, mode: "local", message: "Berjalan selama server lokal tetap menyala. Pemeriksaan setiap menit." };
+  const ready = config.onlineShopsEnabled && config.productBoost.cronSecret.length >= 32;
+  return { ready, mode: ready ? "external" : "unavailable", message: ready ? "Worker online memeriksa jadwal sekitar setiap 15 menit. Eksekusi paling cepat 4 jam sejak proses sebelumnya, dapat terlambat mengikuti antrean worker." : "Worker online belum siap. Siapkan database dan secret worker." };
+}
+const productBoost = createProductBoostService({ workspace: boostWorkspace, client: createProductClient(), getShops: () => allShops().shops, scheduler: boostScheduler });
+async function productSettings(shopId) {
+  const result = await productBoost.settings(shopId);
+  const lastTickAt = await boostWorkspace((storage) => storage.read().lastTickAt || null);
+  if (config.serverless && (!lastTickAt || Date.now() - lastTickAt > 45 * 60000)) result.scheduler = { ...result.scheduler, ready: false,
+    message: "Worker online belum terdeteksi dalam 45 menit terakhir. Jadwal otomatis belum dapat diaktifkan; periksa GitHub Actions." };
+  return { ...result, lastTickAt };
+}
 const adsReview = createAdsReviewService({ file: path.join(config.dataDir, "ads-review", "workspace.json"), getShops: () => allShops().shops,
   getDaily: (shop, from, to) => shopDaily(shop, from, to, { wantSales: false }), today, addDays, writable: !config.serverless });
 
@@ -84,6 +105,14 @@ function reportParams(q) {
 }
 
 const routes = {
+  "GET /api/products/settings": async (q) => productSettings(q.get("shopId")),
+  "GET /api/products": async (q) => productBoost.list(q.get("shopId"), Number(q.get("offset") || 0), q.get("status") || "NORMAL"),
+  "GET /api/products/selected": async (q) => ({ items: await productBoost.selected(q.get("shopId")) }),
+  "POST /api/products/settings": async (_q, body) => {
+    if (body.enabled && !(await productSettings(body.shopId)).scheduler.ready) throw httpError(409, "Worker belum aktif. Periksa status worker sebelum mengaktifkan jadwal.");
+    await productBoost.configure(body); return productSettings(body.shopId);
+  },
+  "POST /api/products/boost": async (_q, body) => productBoost.run(body.shopId, true),
   "GET /api/applications": async () => ({ applications: [{ ...SELLER_APP, partnerId: config.shopee.partnerId, configured: hasCredentials(),
     environment: config.shopee.host.includes("test") ? "Test" : "Live", shops: allShops().shops.filter((shop) => shop.source === "api").map(label), endpoints: await apiHealth(),
     callbackConfigured: !config.shopee.redirectUrl.includes("example.com"), authorizationSupported: true, writable: !config.serverless || config.onlineShopsEnabled,
@@ -280,6 +309,18 @@ export async function handleRequest(req, res) {
   res.setHeader("Referrer-Policy", "same-origin");
   res.setHeader("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'");
   try {
+    if (url.pathname === "/api/cron/product-boost") {
+      const expected = config.productBoost.cronSecret;
+      const supplied = String(req.headers.authorization || "");
+      const valid = expected.length >= 32 && Buffer.byteLength(supplied) === Buffer.byteLength(`Bearer ${expected}`) && crypto.timingSafeEqual(Buffer.from(supplied), Buffer.from(`Bearer ${expected}`));
+      if (!valid) return send(res, 401, { error: "Worker tidak diotorisasi." });
+      if (req.method !== "POST") return send(res, 405, { error: "Gunakan POST." });
+      return await withOnlineShops(() => withApiBudget(40000, async () => {
+        if (!boostScheduler().ready) throw httpError(503, "Worker produk belum dikonfigurasi.");
+        await boostWorkspace((storage) => { const data = storage.read(); data.lastTickAt = Date.now(); storage.save(data); });
+        return send(res, 200, await productBoost.runDue({ limit: 2, deadline: Date.now() + 35000 }));
+      }));
+    }
     if (config.serverless && !config.onlineShopsEnabled && req.method === "GET" && url.pathname === "/auth/callback") {
       res.setHeader("Referrer-Policy", "no-referrer");
       return send(res, 200, fs.readFileSync(path.join(PUBLIC, "callback.html")), MIME[".html"]);
@@ -386,6 +427,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     withOnlineShops(() => { const { demo, shops } = allShops(); console.log(demo ? "Mode DEMO (belum ada toko dari API maupun laporan upload)" : `${shops.length} toko`); }).catch((error) => console.error(error.message));
   });
   if (!config.serverless) {
+    const boostTimer = setInterval(() => withOnlineShops(async () => {
+      await boostWorkspace((storage) => { const data = storage.read(); data.lastTickAt = Date.now(); storage.save(data); });
+      await productBoost.runDue();
+    }).catch((error) => console.error("Naikkan produk:", error.message)), 60000);
+    boostTimer.unref();
     const timer = setInterval(() => withOnlineShops(() => adsReview.runDue()).catch((error) => console.error("Evaluasi iklan:", error.message)), 60_000);
     timer.unref();
     withOnlineShops(() => adsReview.runDue()).catch((error) => console.error("Evaluasi iklan:", error.message));

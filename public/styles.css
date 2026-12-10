@@ -396,3 +396,16 @@ html { scroll-padding-top: 72px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+.product-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 12px 0; }
+.product-selection { list-style: none; padding: 0; }
+.product-selection li { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--border); padding: 8px 0; }
+.product-selection li > span { overflow-wrap: anywhere; min-width: 0; }
+.product-selection button { flex-shrink: 0; }
+.product-metrics { display: block; margin-top: 4px; }
+.product-pick { display: flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
+#productsPanel .form-grid { display: flex; flex-wrap: wrap; gap: 12px; }
+#productsPanel .control-label { max-width: 100%; }
+#productsPanel .control-label select { max-width: 100%; }
+#productTable input[type="checkbox"] { width: 22px; height: 22px; cursor: pointer; }
+#productTable td:nth-child(2) { min-width: 220px; max-width: 420px; white-space: normal; overflow-wrap: anywhere; }
+#productResult, #productScheduler, #productHistory { overflow-wrap: anywhere; }

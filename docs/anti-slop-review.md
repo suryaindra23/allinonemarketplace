@@ -1,5 +1,13 @@
 # Pemeriksaan dashboard dan login
 
+## Produk, statistik dan jadwal naikkan, 10 Desember 2026
+
+- Hard gate: produk berasal dari API aplikasi Seller utama; data uji hanya pada server QA terpisah. Penjualan yang tidak tersedia tetap null, bukan nol. Statistik API tidak diberi label 7/30 hari atau peringkat global. Tidak mengaktifkan jadwal pada toko produksi selama QA.
+- Purpose gate: tabel terjual, stok, dilihat, rating, harga dan SKU membantu memilih produk hero. Tidak menambahkan grafik, thumbnail, font atau dependensi. Modul Produk dimuat saat tab dibuka dan paginasi memakai 50 produk.
+- Liveliness: tetap ENERGY 1 / RHYTHM 1 / MOTION 1 sesuai DESIGN.md; kontrol native, panel datar, warna dan tipografi yang sama. Kedua tema diperiksa dengan screenshot ponsel.
+- Craftsmanship: browser QA membuktikan login kembali ke #produk, batas 5 pilihan, simpan aturan, hasil boost pada transport Shopee tiruan, jadwal berikutnya 4 jam, tombol manual ditahan selama cooldown, pilihan bertahan setelah reload, pagination 51 item, pencarian kosong, urutan terjual serta angka terjual/stok pada pilihan. Saat izin toko kedua ditolak, data toko pertama dikosongkan. Lebar dokumen sama dengan viewport 320/375 piksel. Eksekusi produksi belum diuji karena pemilik belum memilih produk.
+- Integritas: tes mencakup reservasi sebelum efek eksternal, dua worker bersamaan, restart/crash, timeout tanpa kirim ulang, kegagalan sebagian, cooldown eksternal, validasi kepemilikan/status/stok, izin statistik yang ditolak, data hilang dan perlindungan login/worker. Penjadwal online memakai GitHub Actions; status heartbeat membedakan worker tersedia dan tidak terdeteksi. Jadwal paling cepat 4 jam, tanpa janji waktu eksekusi tepat.
+
 ## Tampilan ringan, 6 Desember 2026
 
 - Hard gate: login QA berhasil; data contoh tetap berlabel DEMO dan tidak memakai data produksi. Lebar dokumen sama dengan viewport 375 piksel pada Penjualan, Affiliate dan Koneksi API, serta 320 piksel pada Koneksi API. Log error browser kosong.

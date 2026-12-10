@@ -98,6 +98,22 @@ CSV unduhan berisi antrean internal, **bukan format impor AMS yang telah diverif
 
 Data lokal disimpan di `data/affiliates/workspace.json` dengan izin file 0600, dan dikecualikan dari Git. Pada Vercel dengan PostgreSQL aktif, kandidat dan antrean disimpan dalam database. Toko contoh tidak dapat dipakai untuk menyimpan kandidat.
 
+## Produk dan naikkan produk otomatis
+
+Buka **Produk**, pilih toko Seller utama, lalu periksa nama, angka terjual, stok, dilihat, rating, harga dan SKU. Angka terjual/dilihat berasal dari `v2.product.get_item_extra_info`, yang tidak menyediakan parameter rentang tanggal; angka tersebut **bukan penjualan 7/30 hari**. Nilai yang tidak tersedia tidak diganti nol. Urutan dan pencarian berlaku pada halaman aktif (maksimal 50 produk), bukan peringkat global seluruh katalog. Pilih produk hero sendiri; aplikasi tidak otomatis mengganti pilihan berdasarkan angka terjual.
+
+Centang maksimal 5 produk aktif, aktifkan jadwal dan tekan **Simpan pengaturan**. Jadwal pertama masuk pemeriksaan worker berikutnya. Produk pilihan yang sama dinaikkan paling cepat setiap 4 jam; cooldown Shopee dapat menunda proses. **Naikkan sekarang** memakai pilihan yang sudah disimpan dan tetap menaati jeda yang sama. Menonaktifkan jadwal menghentikan pengiriman berikutnya, tetapi tidak membatalkan boost yang sudah diterapkan Shopee. Validasi kepemilikan/status dan stok nol diperiksa lagi sebelum pengiriman.
+
+Hasil hanya disebut berhasil untuk ID yang dikonfirmasi melalui `success_list.item_id_list`; kegagalan sebagian dicatat per ID. POST boost tidak dicoba ulang otomatis. Reservasi jadwal disimpan sebelum panggilan Shopee, sehingga timeout atau proses mati tidak langsung mengirim ulang. Riwayat menyimpan 10 proses terakhir per toko. Izin aplikasi dan toko tetap menentukan apakah endpoint produk bisa dipakai.
+
+Pengaturan online memakai workspace PostgreSQL yang sama dengan aplikasi Seller, dengan penguncian transaksi saat mengambil jadwal. Panggilan Shopee dilakukan setelah transaksi reservasi selesai. Lokal memakai `data/product-boost/workspace.json` dan memerlukan satu proses server tetap berjalan, dengan pemeriksaan setiap menit.
+
+Online memakai workflow [product-boost.yml](.github/workflows/product-boost.yml) sekitar setiap 15 menit. GitHub Actions dapat terlambat; ini bukan jaminan waktu tepat setiap 4 jam. Workflow memanggil endpoint khusus POST `/api/cron/product-boost` dengan bearer secret, memproses maksimal 2 toko per batch dan melanjutkan batch berikutnya. Jadwal tidak bergantung pada dashboard terbuka. GitHub Actions harus tetap diaktifkan; kegagalan muncul pada halaman Actions serta riwayat toko. Jika worker tidak terdeteksi selama 45 menit, UI menampilkan status tersebut dan menolak aktivasi jadwal baru.
+
+Secret repository `PRODUCT_BOOST_CRON_SECRET` harus sama dengan `CRON_SECRET` server. Jika `CRON_SECRET` tidak diatur, server memakai HMAC-SHA256 dari `DASHBOARD_SESSION_SECRET` dengan pesan `product-boost-worker-v1` sebagai kunci khusus worker. Password, hash login dan session secret mentah tidak diberikan kepada worker. Perubahan session secret memerlukan pembaruan secret worker. Jangan menyimpan nilainya dalam Git atau log.
+
+Referensi resmi: [daftar produk](https://open.shopee.com/documents/v2/v2.product.get_item_list?module=89&type=1), [statistik produk](https://open.shopee.com/documents/v2/v2.product.get_item_extra_info?module=89&type=1), [naikkan produk](https://open.shopee.com/documents/v2/v2.product.boost_item?module=89&type=1), dan [cooldown](https://open.shopee.com/documents/v2/v2.product.get_boosted_list?module=89&type=1).
+
 ## Evaluasi iklan dan persetujuan rencana
 
 Di tab **Iklan**, buka **Evaluasi dan rencana perbaikan iklan**, pilih toko lalu buka **Atur evaluasi toko**. Modul evaluasi dimuat saat bagian ini dibuka. Target awal mengikuti permintaan pengguna: ROAS 9×, tanpa peringatan batas biaya harian dan minimum biaya 0. Periode awal 7 hari penuh sebelum hari ini, dapat diubah menjadi 14 atau 30 hari. Batas peringatan biaya tidak mengubah atau membatasi anggaran kampanye Shopee.

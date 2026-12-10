@@ -90,6 +90,7 @@ const state = {
   adsTo: null,
 };
 const panelModules = {
+  products: ["./products.js", "createProductsPanel"],
   affiliate: ["./affiliate.js", "createAffiliatePanel"],
   review: ["./ads-review.js", "createAdsReviewPanel"],
   connections: ["./integrations.js", "createIntegrationPanel"],
@@ -991,7 +992,7 @@ $("#fileTable").addEventListener("click", async (e) => {
   }
 });
 
-const TABS = ["penjualan", "promosi", "iklan", "laporan", "affiliate", "brand", "toko"];
+const TABS = ["penjualan", "produk", "promosi", "iklan", "laporan", "affiliate", "brand", "toko"];
 const currentTab = () => location.hash === "#connections" ? "toko" : (TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "penjualan");
 
 function showError(e) {
@@ -1002,6 +1003,7 @@ function showError(e) {
 }
 
 const PAGE_COPY = {
+  produk: ["Produk", "Daftar produk dan jadwal naikkan produk per toko."],
   penjualan: ["Penjualan", "Bandingkan omzet dan pesanan untuk menentukan toko yang perlu ditinjau."],
   promosi: ["Promosi toko", "Periksa promosi yang berjalan dan jadwal promosi berikutnya."],
   iklan: ["Kinerja iklan", "Tinjau biaya dan hasil iklan sebelum mengatur anggaran toko."],
@@ -1042,7 +1044,7 @@ async function renderCurrent(filterOnly = false) {
     if (a.dataset.tab === tab) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   });
-  $("#filterBar").hidden = ["toko", "affiliate", "brand"].includes(tab);
+  $("#filterBar").hidden = ["toko", "affiliate", "brand", "produk"].includes(tab);
   $("#moduleSource").hidden = true;
   $("#moduleDetails").hidden = tab === "toko";
   const section = $(`#tab-${tab}`);
@@ -1062,6 +1064,7 @@ async function renderCurrent(filterOnly = false) {
     }
     if (tab === "toko") { renderShops(); if (!filterOnly || !document.querySelector("#integrationList .integration-item")) await Promise.all([loadApiHealth(), (await loadPanel("connections")).load()]); }
     if (tab === "affiliate") await (await loadPanel("affiliate")).load();
+    if (tab === "produk") await (await loadPanel("products")).load();
     if (currentTab() === tab && (tab === "brand" || $("#moduleDetails").open)) await (await loadPanel("connections")).context(tab);
     $("#updated").textContent = `Diperbarui ${new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" })} WIB`;
   } catch (e) {
