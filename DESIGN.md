@@ -14,6 +14,7 @@ Dials: ENERGY 1 / RHYTHM 1 / MOTION 1.
 - Modul Affiliate dan Koneksi memakai dynamic import. Halaman Penjualan tidak memuat atau mengambil katalog aplikasi yang belum dibuka.
 - Resize hanya menggambar ulang grafik yang tampil, tanpa memuat ulang data API atau formulir.
 - Produk dimuat per 50 item, hanya saat tab Produk dibuka. Tabel memuat terjual, stok dan statistik produk dari API; tanpa thumbnail agar pemuatan tetap ringan. Urutan terjual hanya berlaku untuk halaman aktif, bukan peringkat semua produk toko. Pilihan naikkan produk tetap manual, maksimal 5 per toko.
+- Chat Toko memberi akses ke Webchat resmi sesuai wilayah, dengan nama dan ID toko untuk dicocokkan di Shopee. Tidak menampilkan percakapan atau jumlah pesan buatan. Membuka Webchat tidak berarti berpindah akun otomatis; API pembaca chat belum terverifikasi.
 - Tema gelap tetap tersedia. Fokus keyboard, label field, target sentuh dan keadaan loading/error dipertahankan.
 - Ponsel memakai dua kolom KPI, dengan periode hari ini memenuhi satu baris; tabel dapat digeser secara terpisah.
 

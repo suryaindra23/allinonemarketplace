@@ -29,6 +29,7 @@
   <nav class="tabs" aria-label="Menu dashboard">
     <a href="#penjualan" data-tab="penjualan">Penjualan</a>
     <a href="#produk" data-tab="produk">Produk</a>
+    <a href="#chat" data-tab="chat">Chat Toko</a>
     <a href="#promosi" data-tab="promosi">Promosi</a>
     <a href="#iklan" data-tab="iklan">Iklan</a>
     <a href="#laporan" data-tab="laporan">Laporan</a>
@@ -51,6 +52,16 @@
   <p id="globalMessage" class="global-message" role="status" aria-live="polite" hidden></p>
 
   <main id="mainContent" tabindex="-1">
+    <section id="tab-chat" class="tab" hidden>
+      <div class="card">
+        <h2>Akses chat melalui Shopee</h2>
+        <p>Buka Webchat di tab baru, lalu masuk dengan akun utama atau subaccount yang memiliki izin chat toko.</p>
+        <p class="note subtle">Nama toko pada daftar ini tidak otomatis mengganti akun di Shopee. Sebelum membaca atau membalas pesan, cocokkan nama dan ID toko yang sedang aktif di Webchat.</p>
+        <p class="muted small">Isi percakapan dan jumlah pesan belum dibaca belum disinkronkan ke dashboard. Akses baca melalui Seller Chat API masih memerlukan verifikasi izin aplikasi.</p>
+      </div>
+      <div class="card-head"><label class="control-label">Cari toko<input class="input" type="search" id="chatShopSearch" placeholder="Nama, username atau ID toko" /></label><p id="chatShopCount" class="muted small" role="status"></p></div>
+      <div id="chatShopList"></div>
+    </section>
     <section id="tab-produk" class="tab" hidden>
       <div id="productsPanel" aria-busy="false">
         <div class="form-grid">

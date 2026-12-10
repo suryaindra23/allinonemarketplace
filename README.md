@@ -98,6 +98,12 @@ CSV unduhan berisi antrean internal, **bukan format impor AMS yang telah diverif
 
 Data lokal disimpan di `data/affiliates/workspace.json` dengan izin file 0600, dan dikecualikan dari Git. Pada Vercel dengan PostgreSQL aktif, kandidat dan antrean disimpan dalam database. Toko contoh tidak dapat dipakai untuk menyimpan kandidat.
 
+## Akses Chat Toko
+
+Menu **Chat Toko** menampilkan toko API yang terhubung, pencarian nama/username/ID, serta tombol **Buka Chat Shopee** dan **Seller Centre** sesuai wilayah. Tautan membuka situs resmi Shopee di tab baru, tanpa mengirim token API atau menyimpan isi percakapan. Masuk dengan akun utama atau subaccount yang memiliki izin chat. Nama dan ID toko pada daftar hanya sebagai acuan: pengguna tetap harus memilih akun/toko yang benar di Webchat. Tautan tidak otomatis mengganti sesi toko.
+
+Isi chat dan jumlah pesan belum dibaca belum ditampilkan langsung di dashboard. Dokumen `v2.sellerchat.get_conversation_list` dan `v2.sellerchat.get_message` pada Open Platform memerlukan akses terverifikasi; izin aplikasi belum dipastikan, sehingga fitur tidak mengklaim integrasi Seller Chat aktif. Panduan Shopee untuk akses resmi: [Webchat Indonesia](https://cdngarenanow-a.akamaihd.net/shopee/seller/seller_cms/15504c403610cf5ae2adaec0ea0bc82e/Berjualan%20di%20Shopee.pdf) dan [Webchat Malaysia](https://cdngarenanow-a.akamaihd.net/shopee/seller/seller_cms/ff64afb5d13054e04ee69deed6222864/%5BMY%5D%20Webchat%20User%20Guide.pdf).
+
 ## Produk dan naikkan produk otomatis
 
 Buka **Produk**, pilih toko Seller utama, lalu periksa nama, angka terjual, stok, dilihat, rating, harga dan SKU. Angka terjual/dilihat berasal dari `v2.product.get_item_extra_info`, yang tidak menyediakan parameter rentang tanggal; angka tersebut **bukan penjualan 7/30 hari**. Nilai yang tidak tersedia tidak diganti nol. Urutan dan pencarian berlaku pada halaman aktif (maksimal 50 produk), bukan peringkat global seluruh katalog. Pilih produk hero sendiri; aplikasi tidak otomatis mengganti pilihan berdasarkan angka terjual.

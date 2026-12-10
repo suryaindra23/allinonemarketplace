@@ -397,6 +397,11 @@ html { scroll-padding-top: 72px; }
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
 .product-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 12px 0; }
+.chat-shop { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--border); }
+.chat-shop > div { min-width: 0; max-width: 100%; }
+.chat-shop h2 { overflow-wrap: anywhere; }
+.chat-shop p { margin: 6px 0 0; overflow-wrap: anywhere; }
+.chat-shop-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .product-selection { list-style: none; padding: 0; }
 .product-selection li { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--border); padding: 8px 0; }
 .product-selection li > span { overflow-wrap: anywhere; min-width: 0; }

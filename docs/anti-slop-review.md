@@ -1,5 +1,12 @@
 # Pemeriksaan dashboard dan login
 
+## Akses Chat Toko, 10 Desember 2026
+
+- Hard gate: daftar memakai toko API yang terhubung, tanpa percakapan atau jumlah pesan buatan. Label menyebut akses Webchat resmi dan API pembaca chat yang belum terverifikasi. Tautan wilayah berasal dari daftar domain tetap; tidak membawa token atau otomatis mengganti akun toko.
+- Purpose gate: menu Chat Toko, pencarian dan nama/ID/wilayah memudahkan membuka chat toko. Modul dimuat saat tab dibuka, memakai status toko yang sudah tersedia, tanpa dependensi, gambar atau iframe baru.
+- Liveliness: ENERGY 1 / RHYTHM 1 / MOTION 1 dipertahankan. Screenshot desktop tema terang/gelap diperiksa dengan gaya panel datar dan kontrol yang sama. Pengujian viewport ponsel untuk revisi ini belum terverifikasi; alat tetap melaporkan lebar desktop.
+- Craftsmanship: login QA kembali ke #chat; pencarian tanpa hasil dan pencarian ID toko, dua tautan toko, serta log browser tanpa error diperiksa. Tombol membuka domain resmi `/webchat` dan terbukti diarahkan ke halaman `new-webchat/conversations` berjudul Chat Penjual Shopee. Tidak membuka percakapan, mengirim pesan, mengubah penugasan chat atau izin subaccount. Tiga tes auth/Vercel lulus.
+
 ## Produk, statistik dan jadwal naikkan, 10 Desember 2026
 
 - Hard gate: produk berasal dari API aplikasi Seller utama; data uji hanya pada server QA terpisah. Penjualan yang tidak tersedia tetap null, bukan nol. Statistik API tidak diberi label 7/30 hari atau peringkat global. Tidak mengaktifkan jadwal pada toko produksi selama QA.
