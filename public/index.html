@@ -76,6 +76,7 @@
           <p id="productScheduler" class="muted small"></p>
           <button type="button" class="btn" id="productRepairScheduler" hidden>Perbaiki jadwal online</button>
           <p id="productRepairMessage" role="status" class="small"></p>
+          <details id="productSchedulerAdmin" hidden><summary>SQL pemasangan untuk admin Supabase</summary><p class="muted small">Jalankan sekali melalui editor SQL admin pada database aplikasi ini. SQL hanya mereferensikan kunci terenkripsi di Vault, tanpa menampilkan nilainya.</p><label class="control-label">SQL jadwal<textarea class="input" id="productSchedulerSql" rows="7" readonly></textarea></label></details>
           <div id="productSelection"></div>
           <div class="row-gap product-actions"><button type="submit" class="btn primary" id="productSave">Simpan pengaturan</button><button type="button" class="btn" id="productBoostNow">Naikkan sekarang</button><span id="productSelectedCount" class="muted small"></span></div>
           <p id="productNextRun" class="small"></p>

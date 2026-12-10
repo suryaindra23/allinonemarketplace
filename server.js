@@ -113,7 +113,7 @@ const routes = {
     const installation = await installProductScheduler(await onlineDatabasePool(), { partnerId: config.shopee.partnerId,
       environment: config.shopee.host.includes("test") ? "test" : "live", secret: config.productBoost.cronSecret, origin: new URL(config.shopee.redirectUrl).origin });
     await boostWorkspace((storage) => { const data=storage.read(); data.schedulerInstallation=installation; storage.save(data); });
-    return { installation, message: "Jadwal Supabase dipasang. Tunggu pemeriksaan otomatis pertama dalam sekitar satu menit." };
+    return { installation, message: installation.requiresAdmin ? "Kunci worker sudah disiapkan terenkripsi di Vault. Admin database perlu menjalankan SQL pemasangan di bawah; izin akun aplikasi tetap dibatasi." : "Jadwal Supabase dipasang. Tunggu pemeriksaan otomatis pertama dalam sekitar satu menit." };
   },
   "GET /api/products/settings": async (q) => productSettings(q.get("shopId")),
   "GET /api/products": async (q) => productBoost.list(q.get("shopId"), Number(q.get("offset") || 0), q.get("status") || "NORMAL"),
@@ -327,7 +327,11 @@ export async function handleRequest(req, res) {
       if (req.method !== "POST") return send(res, 405, { error: "Gunakan POST." });
       return await withOnlineShops(() => withApiBudget(40000, async () => {
         if (!boostScheduler().ready) throw httpError(503, "Worker produk belum dikonfigurasi.");
-        await boostWorkspace((storage) => { const data = storage.read(); data.lastTickAt = Date.now(); data.lastTickSource = req.headers["x-product-scheduler"] === "supabase" ? "supabase" : "external"; storage.save(data); });
+        await boostWorkspace((storage) => {
+          const data = storage.read(); data.lastTickAt = Date.now(); data.lastTickSource = req.headers["x-product-scheduler"] === "supabase" ? "supabase" : "external";
+          if (data.lastTickSource === "supabase" && data.schedulerInstallation?.requiresAdmin) data.schedulerInstallation = { provider: "supabase", schedule: "* * * * *", activatedAt: Date.now(), requiresAdmin: false };
+          storage.save(data);
+        });
         return send(res, 200, await productBoost.runDue({ limit: 2, deadline: Date.now() + 35000 }));
       }));
     }

@@ -35,6 +35,8 @@ export function createProductsPanel({ api }) {
     $("productAutoBoost").checked = data.rule.enabled;
     $("productScheduler").textContent = `${data.scheduler.message}${data.lastTickAt ? ` Pemeriksaan terakhir: ${date(data.lastTickAt)}.` : " Belum ada pemeriksaan worker tercatat."}`;
     $("productRepairScheduler").hidden = data.scheduler.mode === "local";
+    $("productSchedulerAdmin").hidden = !data.schedulerInstallation?.requiresAdmin;
+    $("productSchedulerSql").value = data.schedulerInstallation?.adminSql || "";
     $("productNextRun").textContent = data.rule.enabled ? `Jadwal berikutnya: ${date(data.rule.nextRunAt)}.${data.rule.lastAttemptAt ? "" : " Proses pertama dijalankan pada pemeriksaan worker berikutnya."}` : "Jadwal otomatis tidak aktif.";
     const result = data.rule.lastResult;
     $("productResult").textContent = result ? `${date(result.at)} · ${result.message}${result.failed?.length ? " " + result.failed.map((item) => `${item.id}: ${item.reason}`).join("; ") : ""}${result.note ? " " + result.note : ""}` : "Belum ada proses naikkan produk.";

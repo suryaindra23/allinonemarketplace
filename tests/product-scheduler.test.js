@@ -3,11 +3,12 @@ import assert from "node:assert/strict";
 import { installProductScheduler } from "../lib/product-scheduler.js";
 
 const options = {partnerId:2056994,environment:"live",secret:"worker-private-".repeat(4),origin:"https://dashboard.example.test"};
-function database({ existing = false, denied = false } = {}) {
+function database({ existing = false, denied = false, cronDenied = false } = {}) {
   const queries=[]; let released=false;
   const client={ async query(sql,params=[]) {
     queries.push({sql,params});
     if (denied && sql.includes("CREATE EXTENSION")) throw Object.assign(new Error("private SQL failure"),{code:"42501"});
+    if (cronDenied && sql.includes("SELECT cron.schedule")) throw Object.assign(new Error("permission denied for schema cron"),{code:"42501"});
     if (sql.includes("SELECT id FROM vault.secrets")) return {rows:existing?[{id:"00000000-0000-0000-0000-000000000001"}]:[]};
     if (sql.includes("cron.schedule")) return {rows:[{jobid:8}]};
     return {rows:[]};
@@ -39,4 +40,11 @@ test("incomplete credentials and unsafe origins cannot provision a schedule",asy
   for(const change of [{origin:"http://dashboard.example.test"},{origin:"https://user:password@example.test"},{origin:"https://dashboard.example.test/path"},{secret:"short"},{environment:"other"}]) {
     const db=database();await assert.rejects(installProductScheduler(db.pool,{...options,...change}));assert.equal(db.queries.length,0);
   }
+});
+test("restricted app roles prepare encrypted credentials and return safe admin-only registration SQL",async()=>{
+  const db=database({cronDenied:true});const result=await installProductScheduler(db.pool,options);
+  assert.equal(result.requiresAdmin,true);assert.match(result.adminSql,/cron.alter_job/);assert.match(result.adminSql,/vault.decrypted_secrets/);
+  assert.ok(!JSON.stringify(result).includes(options.secret));
+  const vault=db.queries.findIndex(q=>q.sql.includes("vault.create_secret"));
+  assert.equal(db.queries[vault+1].sql,"COMMIT");assert.equal(db.queries.at(-1).sql,"ROLLBACK");assert.equal(db.released,true);
 });
