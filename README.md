@@ -112,6 +112,8 @@ Online memakai workflow [product-boost.yml](.github/workflows/product-boost.yml)
 
 Secret repository `PRODUCT_BOOST_CRON_SECRET` harus sama dengan `CRON_SECRET` server. Jika `CRON_SECRET` tidak diatur, server memakai HMAC-SHA256 dari `DASHBOARD_SESSION_SECRET` dengan pesan `product-boost-worker-v1` sebagai kunci khusus worker. Password, hash login dan session secret mentah tidak diberikan kepada worker. Perubahan session secret memerlukan pembaruan secret worker. Jangan menyimpan nilainya dalam Git atau log.
 
+Bot Protection Vercel semula menolak worker dengan HTTP 429 challenge. Atas persetujuan pemilik, rule `Authorized product boost worker` meloloskan hanya path tepat `/api/cron/product-boost`, metode POST dan header authorization yang sama dengan bearer credential worker. Pemeriksaan secret di server tetap berlaku. Saat mengganti kunci, perbarui secret GitHub dan nilai kondisi header rule tersebut. Proteksi untuk permintaan lain tetap berlaku. Workflow sudah diverifikasi sukses pada 10 Desember 2026, tanpa jadwal toko aktif.
+
 Referensi resmi: [daftar produk](https://open.shopee.com/documents/v2/v2.product.get_item_list?module=89&type=1), [statistik produk](https://open.shopee.com/documents/v2/v2.product.get_item_extra_info?module=89&type=1), [naikkan produk](https://open.shopee.com/documents/v2/v2.product.boost_item?module=89&type=1), dan [cooldown](https://open.shopee.com/documents/v2/v2.product.get_boosted_list?module=89&type=1).
 
 ## Evaluasi iklan dan persetujuan rencana
