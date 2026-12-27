@@ -13,7 +13,7 @@ if (code && code.length < 2048 && validIds && /^[a-f0-9]{48}$/.test(state ?? "")
   document.querySelector("#callbackActions").hidden = false;
 } else {
   document.querySelector("#callbackTitle").textContent = "Otorisasi belum lengkap";
-  document.querySelector("#callbackMessage").textContent = "Kode otorisasi atau penanda sesi tidak tersedia, atau identitas akun tidak valid. Mulai kembali dari menu Kelola toko pada dashboard lokal.";
+  document.querySelector("#callbackMessage").textContent = "Kode otorisasi atau penanda sesi tidak tersedia, atau identitas akun tidak valid. Mulai kembali dari menu Koneksi API pada dashboard lokal.";
   document.querySelector("#callbackBack").hidden = false;
 }
 history.replaceState(null, "", location.pathname);

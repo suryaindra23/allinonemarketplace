@@ -53,7 +53,7 @@ export function createAffiliatePanel({ api }) {
     $("#affiliateDate").textContent = `${result.day} · batas hari mengikuti zona waktu dashboard`;
     $("#affiliateEmpty").hidden = result.shops.length > 0;
     $("#affiliateWorkspace").hidden = !result.shops.length;
-    $("#affiliateNotice").textContent = `${result.writable ? "" : "Penyimpanan affiliate online belum tersedia. Gunakan dashboard lokal. "}Auto invite belum aktif: endpoint dan izin API undangan AMS belum terverifikasi. Target 1.000 per hari adalah target Anda, bukan kuota Shopee yang sudah dikonfirmasi. Antrean tidak mengirim undangan.`;
+    $("#affiliateNotice").textContent = `${result.writable ? "" : "Penyimpanan affiliate online belum tersedia. Gunakan dashboard lokal. "}Undangan belum bisa dikirim otomatis. Menyiapkan antrean tidak mengirim undangan. Target 1.000 per hari adalah target Anda, bukan kuota dari Shopee.`;
     const s = result.summary;
     $("#affiliateSummary").innerHTML = [["Kandidat terdaftar", s.candidates], ["Siap masuk antrean", s.available], ["Disiapkan hari ini", `${number(s.reservedToday)} / ${number(s.dailyLimit)}`], ["Total belum dikirim", s.pending]].map(([label, value]) => `<div class="kpi"><div class="label">${label}</div><div class="value">${typeof value === "number" ? number(value) : value}</div></div>`).join("");
     const form = $("#affiliateSettings");

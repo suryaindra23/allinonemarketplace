@@ -151,7 +151,7 @@ Kredensial dan daftar toko dipakai bersama dengan server MCP di `~/mcpshopee`. T
 1. Di [open.shopee.com](https://open.shopee.com), buat App lalu aktifkan izin **Order**, **Discount / Voucher / Bundle / Add-on / Shop Flash Sale**, dan **Ads**.
 2. Isi `SHOPEE_PARTNER_ID` dan `SHOPEE_PARTNER_KEY` di `~/mcpshopee/.env`.
 3. (Disarankan) Atur Redirect URL App dan `SHOPEE_REDIRECT_URL` ke `http://localhost:5173/auth/callback`.
-4. Jalankan ulang `npm start`, buka tab **Toko**, klik **Buka halaman otorisasi Shopee**, lalu login dengan setiap subaccount. Ulangi untuk setiap toko.
+4. Jalankan ulang `npm start`, buka tab **Koneksi API**, klik **Buka halaman otorisasi Shopee**, lalu login dengan setiap subaccount. Ulangi untuk setiap toko.
 
 ## Catatan data
 
@@ -164,10 +164,10 @@ Otorisasi akun utama/subaccount: callback menerima `code` dengan `main_account_i
 
 ## Penyesuaian pemakaian API
 
-- Filter mata uang membatasi pilihan toko dan agregasi ke satu mata uang. Wilayah berasal dari `get_shop_info`; toko yang belum diketahui wilayahnya harus diperbarui lewat **Kelola toko → Perbarui info toko**. Aplikasi tidak mengonversi kurs. API laporan juga menolak agregasi campuran.
+- Filter mata uang membatasi pilihan toko dan agregasi ke satu mata uang. Wilayah berasal dari `get_shop_info`; toko yang belum diketahui wilayahnya harus diperbarui lewat **Koneksi API → Perbarui info toko**. Aplikasi tidak mengonversi kurs. API laporan juga menolak agregasi campuran.
 - Penjualan, promosi dan iklan hanya meminta toko yang dipilih. Pemeriksaan progres penjualan berhenti saat tab penjualan tidak aktif atau jendela disembunyikan. Rata-rata tahunan menunggu riwayat lengkap.
 - Pembacaan Ads dan promosi disimpan selama 5 menit, info toko 1 jam. Permintaan identik yang berjalan bersamaan digabung dalam proses dan koneksi API dibatasi 6 sekaligus per proses. Penolakan izin dibatasi ulang sementara; perubahan data dan detail pesanan tidak masuk cache ini.
-- **Kelola toko → Status akses API** menunjukkan hasil endpoint yang benar-benar pernah dipanggil, bukan semua izin yang mungkin dimiliki aplikasi. Belum diperiksa tidak berarti akses ditolak. Perbarui status hanya membaca catatan; buka tab terkait untuk menguji pembacaan datanya.
+- **Koneksi API → Status akses API** menunjukkan hasil endpoint yang benar-benar pernah dipanggil, bukan semua izin yang mungkin dimiliki aplikasi. Belum diperiksa tidak berarti akses ditolak. Perbarui status hanya membaca catatan; buka tab terkait untuk menguji pembacaan datanya.
 - Penyimpanan PostgreSQL menambahkan tabel `marketplace_api_cache`, `marketplace_api_health`, dan `marketplace_workspaces`, dengan RLS dan pemisahan Partner ID/lingkungan. Cache tidak menyimpan token. Workspace menggunakan transaksi dan penguncian baris untuk mencegah perubahan aturan atau kandidat saling menimpa.
 - Integrasi tetap untuk toko penjual. Dashboard memakai penjualan, promosi dan Ads sesuai respons API; tidak meminta data pribadi pembeli. Pengiriman undangan AMS dan penerapan perubahan kampanye tetap tidak aktif sampai endpoint, izin dan batas operasinya terverifikasi.
 
@@ -175,7 +175,7 @@ Pada Vercel, satu permintaan memiliki anggaran kerja API 35 detik. Panggilan yan
 
 ## API Affiliate dan Ads Monitoring
 
-**Kelola toko → Integrasi tambahan** menampilkan dua aplikasi tambahan: Affiliate Marketing Solution Management dan Ads Service. Simpan Live Partner ID/Key pada aplikasi yang sesuai, lalu pilih **Otorisasi Affiliate** atau **Otorisasi Ads Monitoring**. Setiap aplikasi memerlukan persetujuan toko sendiri; otorisasi toko utama tidak otomatis berlaku pada kedua aplikasi ini.
+**Koneksi API → Integrasi tambahan** menampilkan dua aplikasi tambahan: Affiliate Marketing Solution Management dan Ads Service. Simpan Live Partner ID/Key pada aplikasi yang sesuai, lalu pilih **Otorisasi Affiliate** atau **Otorisasi Ads Monitoring**. Setiap aplikasi memerlukan persetujuan toko sendiri; otorisasi toko utama tidak otomatis berlaku pada kedua aplikasi ini.
 
 Partner Key yang disimpan melalui formulir dienkripsi AES-256-GCM di workspace `integrations`, menggunakan kunci enkripsi server yang sudah tersedia. Respons dashboard hanya mengembalikan Partner ID, kesiapan kredensial, daftar toko dan hasil pembacaan endpoint; key dan token tidak dikirim kembali. PostgreSQL memakai namespace Partner ID/lingkungan masing-masing untuk token, cache dan kesehatan API. Koneksi utama tidak ditimpa. File lokal berada di `data/integrations/` dengan izin 0600 dan diabaikan Git. Alternatif konfigurasi tersedia melalui variabel pada `.env.example`; pengaturan tersimpan lewat dashboard memiliki prioritas.
 
@@ -184,6 +184,10 @@ Callback memakai `/auth/callback?integration=affiliate` atau `integration=ads`, 
 Untuk toko yang sudah diotorisasi pada Ads Monitoring, pembacaan Ads menggunakan Partner ID/Key dan token aplikasi Ads Service. Tabel iklan menunjukkan sumber koneksinya. Toko lainnya tetap menggunakan API toko utama. Pembacaan memakai cache 5 menit, penggabungan permintaan identik dan batas waktu API yang sama. Integrasi ini hanya dapat memanggil endpoint GET pembacaan Ads; perubahan kampanye tidak diaktifkan.
 
 Integrasi Affiliate pada tahap ini menyimpan kredensial dan otorisasi toko. Pengiriman undangan AMS tetap belum diaktifkan sampai endpoint, izin dan kuota pengiriman yang sebenarnya terverifikasi; memiliki Partner Key atau menyelesaikan otorisasi tidak dianggap bukti undangan sudah bisa dikirim.
+
+## Bantuan di dashboard
+
+Tombol **Bantuan** mencari jawaban di panduan singkat dalam `public/help-search.js`. Pencarian memakai BM25 di browser, tanpa model AI, kunci API, atau pengiriman pertanyaan ke server. Setiap hasil menyebut bagian README yang menjadi sumbernya. Jika perilaku aplikasi berubah, perbarui juga topik terkait di file tersebut.
 
 ## Kategori aplikasi Shopee
 

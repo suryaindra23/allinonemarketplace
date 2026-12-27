@@ -1,3 +1,5 @@
+import { addDays, comparePeriods, incompleteDays, sumRange as sumShopRange } from "./sales-math.js";
+
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
@@ -18,11 +20,6 @@ const rpc = (v) => `${state.currency === "IDR" ? "Rp" : state.currency + " "}${c
 const BULAN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
 const HARI = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
 const parseDay = (k) => new Date(`${k}T00:00:00Z`);
-const addDays = (k, n) => {
-  const d = parseDay(k);
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
-};
 const shortDay = (k) => {
   const d = parseDay(k);
   return `${d.getUTCDate()} ${BULAN[d.getUTCMonth()]}`;
@@ -95,6 +92,7 @@ const panelModules = {
   affiliate: ["./affiliate.js", "createAffiliatePanel"],
   review: ["./ads-review.js", "createAdsReviewPanel"],
   connections: ["./integrations.js", "createIntegrationPanel"],
+  help: ["./help-search.js", "createHelpPanel"],
 };
 const panels = new Map();
 function loadPanel(kind) {
@@ -243,6 +241,7 @@ function stackedBars(container, buckets, series, fmt) {
   const bw = Math.max(1, step - gap);
   buckets.forEach((b, i) => {
     const x = f.m.l + step * i + gap / 2;
+    if (b.incomplete) el("rect", { x: f.m.l + step * i, y: f.m.t, width: step, height: f.H - f.m.t - f.m.b, class: "incomplete" }, f.svg);
     let acc = 0;
     const segs = series.filter((s) => (b.values[s.id] || 0) > 0);
     segs.forEach((s, j) => {
@@ -389,29 +388,14 @@ async function loadSales() {
   if (data.shops.some((s) => s.syncing) && currentTab() === "penjualan" && !document.hidden) salesPoll = setTimeout(() => loadSales().catch(showError), 8000);
 }
 
-function sumRange(shopIds, from, to) {
-  const out = { gmv: 0, orders: 0, items: 0, cancelled: 0, known: 0, total: 0 };
-  for (const s of state.sales.shops) {
-    if (!shopIds.includes(s.id)) continue;
-    for (let k = from; k <= to; k = addDays(k, 1)) {
-      out.total++;
-      const d = s.days?.[k];
-      if (!d) continue;
-      out.known++;
-      out.gmv += d.gmv;
-      out.orders += d.orders;
-      out.items += d.items;
-      out.cancelled += d.cancelled ?? 0;
-    }
-  }
-  return out;
-}
+const sumRange = (shopIds, from, to) => sumShopRange(state.sales.shops, shopIds, from, to);
 
-function deltaHtml(cur, prev, label) {
-  if (!prev || prev.known < prev.total || prev.gmv === 0) return `<span class="muted">${label ?? ""}</span>`;
-  const d = ((cur.gmv - prev.gmv) / prev.gmv) * 100;
-  const cls = d >= 0 ? "up" : "down";
-  return `<span class="delta ${cls}">${d >= 0 ? "▲" : "▼"} ${pct(Math.abs(d))}</span> <span class="muted">vs periode sebelumnya</span>`;
+function deltaHtml(cur, prev) {
+  const result = comparePeriods(cur, prev);
+  if (result.status === "incomplete") return '<span class="muted">Perbandingan menunggu data lengkap</span>';
+  if (result.status === "no-baseline") return '<span class="muted">Periode sebelumnya belum ada omzet</span>';
+  const up = result.percent >= 0;
+  return `<span class="delta ${up ? "up" : "down"}">${up ? "▲" : "▼"} ${pct(Math.abs(result.percent))}</span> <span class="muted">vs periode sebelumnya</span>`;
 }
 
 const PERIODS = [
@@ -434,10 +418,14 @@ function renderSales() {
   if (syncing.length || errs.length) {
     note.hidden = false;
     note.className = `note subtle${errs.length && !syncing.length ? " error" : ""}`;
+    // Daftar toko dirender ulang setiap 8 detik; pertahankan keadaan terbukanya.
+    const open = note.querySelector("details")?.open;
+    const done = syncing.reduce((n, s) => n + (s.progress?.done ?? 0), 0);
+    const total = syncing.reduce((n, s) => n + (s.progress?.total ?? 0), 0);
     note.innerHTML = [
-      ...syncing.map((s) => `⟳ Mengambil riwayat order <b>${esc(s.name)}</b>${s.progress?.total ? ` · ${s.progress.done}/${s.progress.total} hari` : ""}. Angka akan bertambah otomatis.`),
-      ...errs.map((s) => `⚠ ${esc(s.name)}: ${esc(s.error)}`),
-    ].join("<br>");
+      ...errs.map((s) => `<div>Gagal mengambil <b>${esc(s.name)}</b>: ${esc(s.error)}</div>`),
+      syncing.length ? `<details${open ? " open" : ""}><summary>Mengambil riwayat pesanan ${syncing.length} toko${total ? `, ${pct(Math.floor((done / total) * 100))} selesai` : ""}. Angka bertambah otomatis.</summary><ul class="sync-list">${syncing.map((s) => `<li>${esc(s.name)}${s.progress?.total ? `: ${s.progress.done} dari ${s.progress.total} hari` : ""}</li>`).join("")}</ul></details>` : "",
+    ].join("");
   } else note.hidden = true;
 
   // KPI
@@ -447,15 +435,15 @@ function renderSales() {
     const prev = p.noCompare ? null : sumRange(ids, addDays(from, -p.days), addDays(from, -1));
     const aov = cur.orders ? cur.gmv / cur.orders : 0;
     let foot;
-    if (p.key === "today") foot = `<span class="muted">Kemarin: ${rpc(prev.gmv)}</span>`;
+    if (p.key === "today") foot = `<span class="muted">Kemarin: ${prev.known === prev.total && prev.total ? rpc(prev.gmv) : "data belum lengkap"}</span>`;
     else if (p.noCompare) foot = `<span class="muted">${cur.known === cur.total && cur.total > 0 ? `Rata-rata ${rpc(cur.gmv / p.days)}/hari` : "Rata-rata menunggu data lengkap"}</span>`;
     else foot = deltaHtml(cur, prev);
-    const partial = cur.known < cur.total ? ` <span class="muted" title="Sebagian hari belum selesai disinkron">*</span>` : "";
+    const partial = cur.known < cur.total ? ` <span class="muted" title="Sebagian hari belum selesai diambil">*</span>` : "";
     return `<div class="kpi">
       <div class="label">${p.label}</div>
       <div class="value" title="${cur.known ? rp(cur.gmv) : "Tidak ada data pada periode ini"}">${cur.known ? `${rpc(cur.gmv)}${partial}` : "–"}</div>
       <div class="sub">${cur.known ? `${num(cur.orders)} pesanan${cur.items ? ` · ${num(cur.items)} produk` : ""} · AOV ${rpc(aov)}` : "Belum ada data di periode ini"}</div>
-      <div class="sub">${cur.known ? foot : "Upload laporan atau periksa periode sumber data."}</div>
+      <div class="sub">${cur.known ? foot : "Unggah laporan atau pilih periode lain."}</div>
     </div>`;
   }).join("");
 
@@ -464,13 +452,16 @@ function renderSales() {
   const n = state.salesDays;
   const days = Array.from({ length: n }, (_, i) => addDays(t, -(n - 1 - i)));
   const valueOf = (shopId, k) => state.sales.shops.find((s) => s.id === shopId)?.days?.[k]?.gmv ?? 0;
+  const missing = incompleteDays(state.sales.shops, ids, days);
+  const missingNote = `<div class="t-row est small"><span>Data belum lengkap</span></div>`;
   const isEst = (k) => ids.some((id) => state.sales.shops.find((s) => s.id === id)?.days?.[k]?.est);
   const estNote = `<div class="t-row est small"><span>≈ sebagian dari laporan berperiode, dibagi rata per hari</span></div>`;
   let buckets;
   if (n <= 90) {
     buckets = days.map((k) => ({
       label: shortDay(k),
-      extra: isEst(k) ? estNote : "",
+      extra: `${missing.has(k) ? missingNote : ""}${isEst(k) ? estNote : ""}`,
+      incomplete: missing.has(k),
       title: longDay(k) + (k === t ? " (berjalan)" : ""),
       values: Object.fromEntries(series.map((s) => [s.id, s.members.reduce((a, m) => a + valueOf(m, k), 0)])),
     }));
@@ -482,12 +473,15 @@ function renderSales() {
       buckets.push({
         label: shortDay(wk[0]),
         title: `Minggu ${shortDay(wk[0])} – ${shortDay(wk.at(-1))}`,
-        extra: wk.some(isEst) ? estNote : "",
+        extra: `${wk.some((k) => missing.has(k)) ? missingNote : ""}${wk.some(isEst) ? estNote : ""}`,
+        incomplete: wk.some((k) => missing.has(k)),
         values: Object.fromEntries(series.map((s) => [s.id, s.members.reduce((a, m) => a + wk.reduce((b, k) => b + valueOf(m, k), 0), 0)])),
       });
     }
   }
   legend($("#salesLegend"), series);
+  $("#salesChartNote").hidden = missing.size === 0;
+  $("#salesChartNote").textContent = `${missing.size} dari ${n} hari belum lengkap, ditandai latar abu-abu. Batang pendek atau kosong di hari itu belum tentu berarti penjualan turun.`;
   const hasSalesData = ids.some((id) => days.some((day) => state.sales.shops.find((s) => s.id === id)?.days?.[day] != null));
   if (hasSalesData) stackedBars($("#salesChart"), buckets, series, rp);
   else $("#salesChart").innerHTML = `<div class="empty">Belum ada data penjualan untuk periode ini.<br />Pilih periode lain atau <a href="#laporan">unggah laporan toko</a>.</div>`;
@@ -495,14 +489,15 @@ function renderSales() {
   // tabel per toko
   const cols = PERIODS;
   const rows = state.status.shops.filter((s) => ids.includes(s.id));
+  const totalCell = (r) => r.known ? `<td>${rp(r.gmv)}${r.known < r.total ? ' <span class="muted" title="Sebagian hari belum selesai diambil">*</span>' : ""}<div class="sub">${num(r.orders)} pesanan</div></td>` : `<td><span class="muted">Belum ada data</span></td>`;
   const cell = (id, p) => {
     const r = sumRange([id], addDays(t, -(p.days - 1)), t);
-    return r.known ? `<td>${rp(r.gmv)}<div class="sub">${num(r.orders)} pesanan</div></td>` : `<td><span class="muted">Belum ada data</span></td>`;
+    return totalCell(r);
   };
   $("#salesTable").innerHTML = `
     <thead><tr><th>Toko</th>${cols.map((p) => `<th>${p.label}</th>`).join("")}</tr></thead>
     <tbody>${rows.map((s) => `<tr><td class="name"><i class="dot" style="background:${shopColor(s.id)}"></i>${esc(s.name)}</td>${cols.map((p) => cell(s.id, p)).join("")}</tr>`).join("")}</tbody>
-    ${rows.length > 1 ? `<tfoot><tr><td>Total</td>${cols.map((p) => { const r = sumRange(ids, addDays(t, -(p.days - 1)), t); return r.known ? `<td>${rp(r.gmv)}<div class="sub">${num(r.orders)} pesanan</div></td>` : `<td><span class="muted">Belum ada data</span></td>`; }).join("")}</tr></tfoot>` : ""}`;
+    ${rows.length > 1 ? `<tfoot><tr><td>Total</td>${cols.map((p) => totalCell(sumRange(ids, addDays(t, -(p.days - 1)), t))).join("")}</tr></tfoot>` : ""}`;
 }
 
 $("#salesRange").addEventListener("click", (e) => {
@@ -551,7 +546,7 @@ function renderPromo() {
     shops
       .map((s) => {
         const items = s.items.filter(match);
-        const errs = (s.errors ?? []).map((e) => `<div class="note subtle error small">⚠ ${esc(e.source)}: ${esc(e.message)}</div>`).join("");
+        const errs = (s.errors ?? []).map((e) => `<div class="note subtle error small">${esc(e.source)}: ${esc(e.message)}</div>`).join("");
         const body = items.length
           ? `<div class="promo-grid">${items
               .map(
@@ -681,7 +676,7 @@ function renderAds() {
        <tbody>${camps.map((c) => `<tr><td><div class="name" style="display:flex;gap:8px;align-items:center"><i class="dot" style="background:${shopColor(c.shop.id)}"></i>${esc(c.name)}</div><div class="sub">${esc(c.shop.name)}${c.placement ? ` · ${esc(c.placement)}` : ""}${c.type ? ` · ${esc(c.type)}` : ""}</div></td><td>${esc(statusLabel(c.status))}</td>${metricCells(c)}</tr>`).join("")}</tbody>`
     : `<tbody><tr><td class="muted">Tidak ada kampanye aktif di periode ini.</td></tr></tbody>`;
 
-  const errs = shops.flatMap((s) => (s.errors ?? []).map((e) => `⚠ ${esc(s.name)} · ${esc(e.source)}: ${esc(e.message)}`));
+  const errs = shops.flatMap((s) => (s.errors ?? []).map((e) => `${esc(s.name)} · ${esc(e.source)}: ${esc(e.message)}`));
   $("#adsErrors").innerHTML = errs.length ? `<div class="note subtle error">${errs.join("<br>")}</div>` : "";
 }
 
@@ -838,23 +833,23 @@ function renderReport() {
   const errs = rep.shops.filter((s) => s.error);
   $("#repStatus").innerHTML =
     (syncing.length ? `<div class="note subtle">⟳ Riwayat order ${syncing.map((s) => esc(s.name)).join(", ")} masih diambil. Rekap diperbarui otomatis.</div>` : "") +
-    (errs.length ? `<div class="note subtle error">${errs.map((s) => `⚠ ${esc(s.name)}: ${esc(s.error)}`).join("<br>")}</div>` : "");
+    (errs.length ? `<div class="note subtle error">${errs.map((s) => `${esc(s.name)}: ${esc(s.error)}`).join("<br>")}</div>` : "");
 
   const hasMeta = rep.grand.biayaMeta > 0;
   const th = rep.threshold;
   const flagPct = (v) => (v == null ? "–" : v > th ? `<span class="flag">${fmtPct(v)}</span>` : fmtPct(v));
   const mRow = (label, m, cls = "") => `<tr class="${cls}"><td>${label}</td><td>${m.hasSales ? rp(m.omset) : "–"}</td><td>${m.hasSales ? num(m.pesanan) : "–"}</td><td>${m.hasAds ? rp(m.biaya) : "–"}</td>${hasMeta ? `<td>${rp(m.biayaMeta)}</td>` : ""}<td>${m.hasAds ? rp(m.penjualanIklan) : "–"}</td><td>${flagPct(m.pctIklan)}</td><td>${fmtRatio(m.omsetPerIklan)}</td><td>${fmtRatio(m.roas)}</td></tr>`;
   $("#repMonths").innerHTML = `
-    <thead><tr><th>Bulan</th><th>Omset</th><th>Pesanan</th><th>Biaya iklan</th>${hasMeta ? "<th>– Meta Ads</th>" : ""}<th>Penjualan iklan</th><th>% iklan thd omset</th><th>Omset per 1 ${esc(state.currency)} iklan</th><th>ROAS iklan</th></tr></thead>
+    <thead><tr><th>Bulan</th><th>Omset</th><th>Pesanan</th><th>Biaya iklan</th>${hasMeta ? "<th>– Meta Ads</th>" : ""}<th>Penjualan iklan</th><th>% iklan terhadap omzet</th><th>Omzet per 1 ${esc(state.currency)} iklan</th><th>ROAS iklan</th></tr></thead>
     <tbody>${rep.months.map((ym, i) => mRow(ml[i], rep.monthTotals[ym], "month-row")).join("")}</tbody>
     <tfoot>${mRow("Total", rep.grand)}</tfoot>`;
 
   $("#repInsights").innerHTML = rep.insights.length ? rep.insights.map((x) => `<li>${esc(x)}</li>`).join("") : `<li class="muted">Belum ada data untuk periode ini.</li>`;
 
   const multi = rep.months.length > 1;
-  $("#repShopNote").textContent = `${rep.shops.length} toko · diurutkan dari omset terbesar`;
+  $("#repShopNote").textContent = `${rep.shops.length} toko · diurutkan dari omzet terbesar`;
   $("#repShops").innerHTML = `
-    <thead><tr><th>Toko</th>${ml.map((l) => `<th>Omset ${l}</th>`).join("")}${multi ? "<th>Total omset</th><th>Tren</th>" : ""}<th>Kontribusi</th><th>Biaya iklan</th><th>% iklan</th><th>ROAS</th><th>Sumber</th></tr></thead>
+    <thead><tr><th>Toko</th>${ml.map((l) => `<th>Omzet ${l}</th>`).join("")}${multi ? "<th>Total omzet</th><th>Tren</th>" : ""}<th>Kontribusi</th><th>Biaya iklan</th><th>% iklan</th><th>ROAS</th><th>Sumber</th></tr></thead>
     <tbody>${rep.shops
       .map((r) => {
         const tren = r.tren == null ? "–" : `<span class="delta ${r.tren >= 0 ? "up" : "down"}">${r.tren >= 0 ? "▲" : "▼"} ${fmtPct(Math.abs(r.tren))}</span>`;
@@ -914,7 +909,7 @@ async function loadImports() {
            </tr>`,
          )
          .join("")}</tbody>`
-    : `<tbody><tr><td class="muted">Belum ada file. Upload laporan di atas.</td></tr></tbody>`;
+    : `<tbody><tr><td class="muted">Belum ada file. Unggah laporan di atas.</td></tr></tbody>`;
 }
 
 $("#upShop").addEventListener("change", (e) => {
@@ -924,7 +919,7 @@ $("#upShop").addEventListener("change", (e) => {
 });
 
 async function uploadFiles(files) {
-  if (!state.status.storageWritable) return showError(new Error("Unggahan belum tersedia pada pratinjau online. Gunakan dashboard lokal."));
+  if (!state.status.storageWritable) return showError(new Error("Unggah laporan belum tersedia di versi online. Gunakan dashboard lokal."));
   const log = $("#upLog");
   const sel = $("#upShop").value;
   const newName = $("#upNewShop").value.trim();
@@ -1018,14 +1013,14 @@ function renderWorkspaceStatus() {
   const shops = state.status.shops;
   const imports = shops.filter((shop) => shop.source === "import").length;
   const connected = shops.filter((shop) => shop.source === "api").length;
-  $("#workspaceStatus").innerHTML = `<span><strong>${shops.length}</strong> toko${state.status.demo ? " contoh" : ""}</span>${imports ? `<span>${imports} dari laporan</span>` : ""}${connected ? `<span>${connected} terhubung API</span>` : ""}<a href="#connections">Kelola koneksi</a>`;
+  $("#workspaceStatus").innerHTML = `<span><strong>${shops.length}</strong> toko${state.status.demo ? " contoh" : ""}</span>${imports ? `<span>${imports} dari laporan</span>` : ""}${connected ? `<span>${connected} terhubung API</span>` : ""}<a href="#connections">Koneksi API</a>`;
   if (!state.status.storageWritable) {
     $("#demoNote").hidden = state.status.onlineShopsEnabled && !state.status.demo;
-    if (!state.status.onlineShopsEnabled) $("#demoNote").textContent = "Koneksi toko online belum siap. Buka Kelola toko untuk melihat konfigurasi yang perlu dilengkapi.";
+    if (!state.status.onlineShopsEnabled) $("#demoNote").textContent = "Koneksi toko online belum siap. Buka Koneksi API untuk melihat pengaturan yang belum lengkap.";
     $("#upFiles").disabled = true;
     $("#upShop").disabled = true;
     $("#drop").setAttribute("aria-disabled", "true");
-    $("#drop").title = "Upload tersedia pada dashboard lokal sampai penyimpanan online diaktifkan.";
+    $("#drop").title = "Unggah laporan hanya tersedia di dashboard lokal.";
     $("#drop b").textContent = "Unggah laporan";
     $("#drop").lastChild.textContent = " Unggahan tersedia di dashboard lokal.";
   }
@@ -1139,6 +1134,9 @@ $("#refreshBtn").addEventListener("click", async () => {
     await boot();
   } catch (error) { showError(error); }
   finally { button.disabled = false; button.textContent = "Muat ulang data"; }
+});
+$("#helpBtn").addEventListener("click", async () => {
+  try { (await loadPanel("help")).open(); } catch (error) { showError(error); }
 });
 $("#logoutBtn").addEventListener("click", async () => {
   const button = $("#logoutBtn");
