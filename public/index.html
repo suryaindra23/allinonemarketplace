@@ -17,13 +17,14 @@
     </div>
     <div class="top-actions">
       <span id="sessionEmail" class="session-email"></span>
+      <button id="helpBtn" class="btn" type="button">Bantuan</button>
       <button class="btn theme-toggle" type="button" data-theme-toggle aria-pressed="false">Mode gelap</button>
       <button id="logoutBtn" class="btn" type="button">Keluar</button>
     </div>
   </header>
 
   <div id="demoNote" class="note" hidden>
-    Ini <b>data contoh</b>. Untuk data asli, <a href="#laporan">upload laporan Shopee</a> (tanpa API), atau hubungkan toko lewat API di tab <a href="#toko">Toko</a>.
+    Ini <b>data contoh</b>. Untuk data asli, <a href="#laporan">unggah laporan Shopee</a> atau hubungkan toko di <a href="#connections">Koneksi API</a>.
   </div>
 
   <nav class="tabs" aria-label="Menu dashboard">
@@ -57,7 +58,7 @@
         <h2>Akses chat melalui Shopee</h2>
         <p>Buka Webchat di tab baru, lalu masuk dengan akun utama atau subaccount yang memiliki izin chat toko.</p>
         <p class="note subtle">Nama toko pada daftar ini tidak otomatis mengganti akun di Shopee. Sebelum membaca atau membalas pesan, cocokkan nama dan ID toko yang sedang aktif di Webchat.</p>
-        <p class="muted small">Isi percakapan dan jumlah pesan belum dibaca belum disinkronkan ke dashboard. Akses baca melalui Seller Chat API masih memerlukan verifikasi izin aplikasi.</p>
+        <p class="muted small">Dashboard belum menampilkan isi chat atau jumlah pesan yang belum dibaca. Izin Seller Chat API belum dipastikan.</p>
       </div>
       <div class="card-head"><label class="control-label">Cari toko<input class="input" type="search" id="chatShopSearch" placeholder="Nama, username atau ID toko" /></label><p id="chatShopCount" class="muted small" role="status"></p></div>
       <div id="chatShopList"></div>
@@ -71,12 +72,12 @@
         <p id="productMessage" role="status" aria-live="polite" class="muted"></p>
         <form id="productBoostForm" class="card">
           <h2>Naikkan produk setiap 4 jam</h2>
-          <p class="muted">Pilih maksimal 5 produk aktif untuk setiap toko. Produk yang sama akan dinaikkan kembali setelah jadwal dan cooldown Shopee selesai.</p>
+          <p class="muted">Pilih maksimal 5 produk aktif untuk setiap toko. Shopee mewajibkan jeda 4 jam sebelum produk yang sama bisa dinaikkan lagi.</p>
           <label class="check-row"><input id="productAutoBoost" type="checkbox" /> Aktifkan jadwal otomatis untuk toko ini</label>
           <p id="productScheduler" class="muted small"></p>
           <button type="button" class="btn" id="productRepairScheduler" hidden>Perbaiki jadwal online</button>
           <p id="productRepairMessage" role="status" class="small"></p>
-          <details id="productSchedulerAdmin" hidden><summary>SQL pemasangan untuk admin Supabase</summary><p class="muted small">Jalankan sekali melalui editor SQL admin pada database aplikasi ini. SQL hanya mereferensikan kunci terenkripsi di Vault, tanpa menampilkan nilainya.</p><label class="control-label">SQL jadwal<textarea class="input" id="productSchedulerSql" rows="7" readonly></textarea></label></details>
+          <details id="productSchedulerAdmin" hidden><summary>SQL pemasangan untuk admin Supabase</summary><p class="muted small">Jalankan sekali melalui editor SQL admin pada database aplikasi ini. SQL ini tidak memuat nilai kunci. Kuncinya tersimpan terenkripsi di Vault.</p><label class="control-label">SQL jadwal<textarea class="input" id="productSchedulerSql" rows="7" readonly></textarea></label></details>
           <div id="productSelection"></div>
           <div class="row-gap product-actions"><button type="submit" class="btn primary" id="productSave">Simpan pengaturan</button><button type="button" class="btn" id="productBoostNow">Naikkan sekarang</button><span id="productSelectedCount" class="muted small"></span></div>
           <p id="productNextRun" class="small"></p>
@@ -84,7 +85,7 @@
           <details><summary>Riwayat proses</summary><div id="productHistory"></div></details>
         </form>
         <section class="card" aria-labelledby="productListTitle"><div class="card-head"><h2 id="productListTitle">Daftar produk</h2><label class="control-label">Cari di halaman ini<input type="search" class="input" id="productSearch" placeholder="Nama, SKU atau ID" /></label><label class="control-label">Urutkan halaman ini<select class="input" id="productSort"><option value="sold">Terjual terbanyak</option><option value="views">Dilihat terbanyak</option><option value="stock">Stok terbanyak</option><option value="name">Nama produk</option></select></label></div>
-          <p class="muted small">Terjual dan dilihat berasal dari statistik produk Shopee tanpa rentang tanggal. Angka ini bukan penjualan 7 atau 30 hari. Urutan hanya berlaku untuk halaman yang sedang dibuka; produk hero dipilih oleh Anda.</p>
+          <p class="muted small">Angka terjual dan dilihat berasal dari statistik Shopee tanpa rentang tanggal, jadi bukan penjualan 7 atau 30 hari. Urutan hanya berlaku untuk halaman yang sedang dibuka.</p>
           <p id="productSalesWarning" class="note subtle" role="status" hidden></p>
           <div class="table-wrap" role="region" aria-label="Daftar produk, dapat digeser ke samping" tabindex="0"><table id="productTable"></table></div>
           <div class="product-actions"><button class="btn" type="button" id="productPrevious">Sebelumnya</button><span id="productPage" class="small muted"></span><button class="btn" type="button" id="productNext">Berikutnya</button></div>
@@ -107,6 +108,7 @@
             <button data-days="365">1 tahun</button>
           </div>
         </div>
+        <p id="salesChartNote" class="muted small" hidden></p>
         <div id="salesLegend" class="legend"></div>
         <div id="salesChart" class="chart"></div>
       </div>
@@ -150,7 +152,7 @@
       </div>
       <div class="kpis" id="adsKpis"></div>
       <details class="card advanced-panel" id="adsReviewDisclosure"><summary>Evaluasi dan rencana perbaikan iklan</summary><section id="adsReviewPanel" aria-labelledby="adsReviewTitle">
-        <div class="card-head"><div><h2 id="adsReviewTitle">Evaluasi dan rencana perbaikan</h2><p class="section-description">Target awal ROAS 9×, tanpa batas biaya. Rencana perlu ditinjau dan disetujui; belum diterapkan otomatis ke Shopee.</p></div><a href="https://seller.shopee.co.id" target="_blank" rel="noopener noreferrer">Buka Seller Centre</a></div>
+        <div class="card-head"><div><h2 id="adsReviewTitle">Evaluasi dan rencana perbaikan</h2><p class="section-description">Target awal ROAS 9×, tanpa batas biaya. Persetujuan Anda hanya dicatat. Terapkan perubahannya sendiri di Seller Centre.</p></div><a href="https://seller.shopee.co.id" target="_blank" rel="noopener noreferrer">Buka Seller Centre</a></div>
         <div class="card-head"><label class="control-label">Toko untuk aturan<select id="adsReviewShop" class="select"></select></label><span class="muted small" id="adsReviewStatus"></span></div>
         <p id="adsReviewMessage" class="review-message" role="status" aria-live="polite"></p>
         <p id="adsReviewEmpty" class="muted" hidden>Tambahkan toko dari laporan atau API sebelum menyimpan aturan. Data contoh tidak digunakan untuk menyiapkan perubahan kampanye.</p>
@@ -168,7 +170,7 @@
           <p id="adsReviewSnapshot" class="muted small"></p>
           <div class="table-wrap" tabindex="0" role="region" aria-label="Hasil evaluasi iklan, dapat digeser ke samping"><table id="adsReviewChecks"></table></div>
           <h3 class="review-proposal-title">Rencana perubahan kampanye</h3>
-          <p class="muted small">Rencana jeda disiapkan hanya dari data kampanye API dan hari evaluasi yang lengkap. Periksa usia kampanye, atribusi dan kebutuhan bisnis sebelum menyetujui. Persetujuan dicatat, tetapi perubahan tetap diterapkan manual di Seller Centre.</p>
+          <p class="muted small">Dashboard menyarankan jeda hanya jika data kampanye dari API lengkap untuk semua hari evaluasi. Periksa usia kampanye sebelum menyetujui.</p>
           <div class="table-wrap" tabindex="0" role="region" aria-label="Rencana perubahan kampanye, dapat digeser ke samping"><table id="adsReviewProposals"></table></div>
         </div>
       </section></details>
@@ -198,7 +200,7 @@
     <section id="tab-laporan" class="tab" hidden>
       <div class="card">
         <div class="card-head">
-          <h2>Rekap bulanan omset &amp; iklan</h2>
+          <h2>Rekap bulanan omzet &amp; iklan</h2>
           <div class="daterange">
             <label class="muted small" for="repEnd">Sampai</label>
             <input type="month" id="repEnd" class="input" />
@@ -221,7 +223,7 @@
       </div>
 
       <div class="card">
-        <div class="card-head"><h2>Insight</h2></div>
+        <div class="card-head"><h2>Temuan</h2></div>
         <ul id="repInsights" class="insights"></ul>
       </div>
 
@@ -231,13 +233,13 @@
       </div>
 
       <div class="card" id="uploadCard">
-        <div class="card-head"><h2>Upload laporan</h2></div>
+        <div class="card-head"><h2>Unggah laporan</h2></div>
         <p id="uploadAvailability" class="note subtle" hidden></p>
         <p class="muted small upload-help">
           Format yang didukung: <b>Ekspor Pesanan Shopee</b> (Pesanan Saya → Ekspor, .xlsx),
           <b>Ekspor Iklan Shopee</b> (Iklan Shopee → Unduh), <b>CSV Meta Ads</b> (CPAS), dan
           <b>tabel rekap</b> berkolom Nama Toko + Bulan + Omset / Pesanan / Biaya Iklan.
-          Data yang periodenya tumpang tindih akan digantikan oleh file yang lebih baru.
+          File baru menggantikan data lama pada periode yang sama.
         </p>
         <div class="upload-row">
           <label class="small muted" for="upShop">Toko</label>
@@ -252,16 +254,16 @@
       </div>
 
       <div class="card">
-        <div class="card-head"><h2>File yang sudah di-upload</h2></div>
+        <div class="card-head"><h2>File yang sudah diunggah</h2></div>
         <div class="table-wrap"><table id="fileTable"></table></div>
       </div>
     </section>
 
     <section id="tab-affiliate" class="tab" hidden>
-      <div class="note subtle" id="affiliateNotice">Auto invite belum aktif. Endpoint dan izin API undangan AMS belum terverifikasi. Target 1.000 per hari adalah target Anda, bukan kuota Shopee yang sudah dikonfirmasi. Menyiapkan antrean tidak mengirim undangan.</div>
+      <div class="note subtle" id="affiliateNotice">Undangan belum bisa dikirim otomatis. Menyiapkan antrean tidak mengirim undangan. Target 1.000 per hari adalah target Anda, bukan kuota dari Shopee.</div>
       <div class="card-head"><label class="control-label">Toko untuk kolaborasi<select id="affiliateShop" class="select"></select></label><p id="affiliateDate" class="muted small"></p></div>
       <p id="affiliateMessage" class="form-message" role="status" aria-live="polite"></p>
-      <div id="affiliateEmpty" class="card" hidden><h2>Daftarkan toko terlebih dahulu</h2><p class="muted">Pengelolaan affiliate memerlukan toko dari laporan atau API. Toko contoh tidak digunakan untuk menyimpan kandidat.</p><a href="#toko">Buka Kelola toko</a></div>
+      <div id="affiliateEmpty" class="card" hidden><h2>Daftarkan toko terlebih dahulu</h2><p class="muted">Pengelolaan affiliate memerlukan toko dari laporan atau API. Toko contoh tidak digunakan untuk menyimpan kandidat.</p><a href="#connections">Buka Koneksi API</a></div>
       <div id="affiliateWorkspace" hidden>
         <div class="kpis" id="affiliateSummary"></div>
         <div class="grid2 affiliate-forms">
@@ -296,11 +298,11 @@
 
     <!-- TOKO -->
     <section id="tab-brand" class="tab" hidden>
-      <div class="card"><h2>Analitik Brand Portal</h2><p id="brandStatus"></p><p class="muted" id="brandLimitation"></p><p>Data penjualan toko tidak dilabeli sebagai data Brand Portal. Gunakan aplikasi Brand Portal Service untuk menyiapkan koneksi brand tersendiri.</p><a class="btn callback-link" href="#connections">Atur koneksi Brand Portal</a></div>
+      <div class="card"><h2>Analitik Brand Portal</h2><p id="brandStatus"></p><p class="muted" id="brandLimitation"></p><p>Analitik brand memerlukan aplikasi Brand Portal Service. Data penjualan toko tidak ditampilkan di sini.</p><a class="btn callback-link" href="#connections">Atur koneksi Brand Portal</a></div>
     </section>
     <section id="tab-toko" class="tab" hidden>
       <section class="card" aria-labelledby="integrationsTitle">
-        <div class="card-head"><div><h2 id="integrationsTitle">Aplikasi Shopee dan kategori</h2><p class="section-description">Setiap aplikasi memiliki fungsi, kredensial dan otorisasi sendiri. Izin aktual mengikuti hasil API, bukan hanya kategori aplikasi.</p></div><button class="btn" id="refreshIntegrations" type="button">Muat koneksi</button></div>
+        <div class="card-head"><div><h2 id="integrationsTitle">Aplikasi Shopee dan kategori</h2><p class="section-description">Setiap aplikasi punya kredensial dan otorisasi sendiri. Kategori aplikasi tidak menjamin izinnya aktif.</p></div><button class="btn" id="refreshIntegrations" type="button">Muat koneksi</button></div>
         <p class="small muted" id="integrationMessage" role="status" aria-live="polite"></p>
         <div id="integrationList"><p class="empty">Memuat konfigurasi integrasi…</p></div>
       </section>
@@ -312,7 +314,7 @@
         <div class="card-head"><h2>Hubungkan toko / subaccount baru</h2></div>
         <div id="connectBox" tabindex="-1"></div>
       </div>
-      <div class="card"><div class="card-head"><h2>Akses API per toko</h2><button class="btn" id="refreshApiHealth" type="button">Muat status API</button></div><p class="muted small">Status berdasarkan panggilan API yang benar-benar dilakukan. Buka Penjualan, Promosi, atau Iklan untuk memeriksa akses. Data pribadi pembeli tidak diminta.</p><div class="table-wrap"><table id="apiHealthTable"></table></div><p class="muted small">Pengiriman undangan AMS dan penerapan perubahan iklan belum diaktifkan. Aturan, evaluasi, keputusan, dan rencana affiliate disimpan di database saat penyimpanan online siap.</p></div>
+      <div class="card"><div class="card-head"><h2>Akses API per toko</h2><button class="btn" id="refreshApiHealth" type="button">Muat status API</button></div><p class="muted small">Status berasal dari panggilan API terakhir. Buka Penjualan, Promosi, atau Iklan untuk memeriksa akses.</p><div class="table-wrap"><table id="apiHealthTable"></table></div><p class="muted small">Dashboard belum bisa mengirim undangan AMS atau mengubah iklan di Shopee.</p></div>
     </section>
   </main>
 
@@ -324,6 +326,12 @@
       <label id="actionField" class="control-label">Nama toko<input id="actionInput" class="input" maxlength="120" /></label>
       <div class="dialog-actions"><button class="btn" type="button" id="actionCancel">Batal</button><button class="btn primary" id="actionSubmit" type="submit">Simpan nama</button></div>
     </form>
+  </dialog>
+  <dialog id="helpDialog" aria-labelledby="helpTitle">
+    <div class="help-head"><h2 id="helpTitle">Bantuan</h2><button class="btn" type="button" id="helpClose">Tutup</button></div>
+    <label class="control-label" for="helpQuery">Tulis pertanyaan atau kata kunci<input id="helpQuery" class="input" type="search" maxlength="200" autocomplete="off" placeholder="Misalnya: kenapa omzet belum lengkap" /></label>
+    <p id="helpStatus" class="small muted" role="status" aria-live="polite"></p>
+    <div id="helpResults"></div>
   </dialog>
   <script type="module" src="/app.js"></script>
 </body>

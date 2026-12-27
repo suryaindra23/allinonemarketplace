@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Alur All in One Marketplace</title>
+<link rel="stylesheet" href="./visualize-assets/visualize-theme.css" />
+</head>
+<body>
+<main class="viz-shell">
+<header class="viz-hero">
+<h1 class="viz-title">Alur All in One Marketplace</h1>
+<p class="viz-summary">Peta ini menunjukkan asal data dashboard, cara jadwal naikkan produk berjalan, dan batas fitur yang ada sekarang.</p>
+<ul class="viz-meta">
+<li class="viz-pill">Sumber: README.md, server.js, lib/, public/</li>
+<li class="viz-pill">Dibuat: 2026-12-27</li>
+<li class="viz-pill">Dasar kode: main 0412ffb ditambah branch claude/website-improvements</li>
+</ul>
+</header>
+<section class="viz-grid">
+<article class="viz-panel"><h2>Dari mana data dashboard berasal</h2>
+<div class="mermaid">flowchart LR
+  B[Browser: public/app.js] --> S[server.js]
+  S --> A{Sesi masuk valid?}
+  A -- tidak --> L[Halaman login]
+  A -- ya --> R[lib/sources.js]
+  R -- toko API --> SH[Shopee Open Platform]
+  R -- laporan --> F[File unggahan, lokal saja]
+  R -- mode demo --> D[lib/demo.js]
+  SH --> C[(Cache: PostgreSQL atau file lokal)]
+  C --> R</div>
+<p>Pesanan disimpan per hari. Data berumur lebih dari 14 hari dianggap final, dan hari terbaru diperbarui setiap 10 menit (<code>lib/sales.js</code>).</p></article>
+<article class="viz-panel"><h2>Mengapa angka penjualan bertambah bertahap</h2>
+<div class="mermaid">sequenceDiagram
+  participant P as Tab Penjualan
+  participant V as Server Vercel
+  participant S as Shopee
+  participant DB as PostgreSQL
+  loop Setiap 8 detik selama belum lengkap
+    P->>V: GET /api/sales
+    V->>DB: Baca hari yang tersimpan
+    V->>S: Ambil maksimal 3 hari per toko
+    V->>DB: Simpan hari yang selesai
+    V-->>P: Data dan kemajuan
+  end</div>
+<p>Pada branch ini, persentase perbandingan baru tampil jika kedua periode lengkap. Hari yang belum lengkap ditandai di grafik (<code>public/sales-math.js</code>).</p></article>
+<article class="viz-panel"><h2>Jadwal naikkan produk</h2>
+<div class="mermaid">stateDiagram-v2
+  [*] --> Menunggu
+  Menunggu --> Dipesan: waktunya tiba, diperiksa tiap menit
+  Dipesan --> Menunggu: cooldown Shopee masih berjalan
+  Dipesan --> Dikirim: produk valid dan stok ada
+  Dipesan --> Gagal: validasi ditolak
+  Dikirim --> Menunggu: berhasil, tunggu jeda
+  Dikirim --> Gagal: ditolak Shopee
+  Gagal --> Menunggu: tunggu jeda penuh</div>
+<p>Jadwal disimpan sebelum Shopee dipanggil, jadi proses yang terputus tidak mengirim dua kali. Jeda antar-kenaikan adalah 4 jam 2 menit, termasuk 2 menit jeda aman terhadap batas 240 menit Shopee (<code>lib/product-boost.js</code>).</p></article>
+<article class="viz-panel half"><h2>Fitur yang belum menjalankan aksi di Shopee</h2>
+<table class="viz-table"><thead><tr><th>Bagian</th><th>Keadaan sekarang</th></tr></thead><tbody>
+<tr><td>Affiliate AMS</td><td>Menyiapkan antrean. Tidak mengirim undangan.</td></tr>
+<tr><td>Evaluasi iklan</td><td>Mencatat persetujuan. Tidak mengubah kampanye.</td></tr>
+<tr><td>Chat Toko</td><td>Membuka Webchat Shopee. Tidak membaca isi chat.</td></tr>
+<tr><td>Brand Portal</td><td>Halaman kesiapan. Otorisasi belum tersedia.</td></tr>
+<tr><td>Unggah laporan</td><td>Hanya di dashboard lokal.</td></tr>
+</tbody></table></article>
+<article class="viz-panel half"><h2>Risiko yang perlu diketahui</h2>
+<div class="viz-callout warning"><strong>Panduan Bantuan ditulis terpisah dari README.</strong> Saat perilaku aplikasi berubah, perbarui <code>public/help-search.js</code> juga.</div></article>
+</section>
+</main>
+<script type="module">
+import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+mermaid.initialize({ startOnLoad: true });
+</script>
+</body>
+</html>

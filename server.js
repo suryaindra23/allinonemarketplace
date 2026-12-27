@@ -377,11 +377,11 @@ export async function handleRequest(req, res) {
         }, current.csrf, allShops().shops);
         memo.clear(); res.writeHead(302, { Location: "/?connected=1#toko" }); return res.end();
       }
-      if (url.searchParams.get("state") !== current.csrf) throw httpError(403, "Otorisasi tidak sesuai sesi. Buka ulang otorisasi dari tab Toko.");
+      if (url.searchParams.get("state") !== current.csrf) throw httpError(403, "Otorisasi tidak sesuai sesi. Buka ulang otorisasi dari Koneksi API.");
       const code = url.searchParams.get("code");
       const shopId = url.searchParams.has("shop_id") ? Number(url.searchParams.get("shop_id")) : undefined;
       const mainAccountId = url.searchParams.has("main_account_id") ? Number(url.searchParams.get("main_account_id")) : undefined;
-      if (typeof code !== "string" || !code.trim() || code.length > 2048 || [shopId, mainAccountId].some((id) => id !== undefined && (!Number.isSafeInteger(id) || id <= 0))) return send(res, 400, "Otorisasi belum lengkap. Mulai dari Kelola toko, pilih toko di Shopee, lalu tekan Confirm Authorization.", "text/plain; charset=utf-8");
+      if (typeof code !== "string" || !code.trim() || code.length > 2048 || [shopId, mainAccountId].some((id) => id !== undefined && (!Number.isSafeInteger(id) || id <= 0))) return send(res, 400, "Otorisasi belum lengkap. Mulai dari Koneksi API, pilih toko di Shopee, lalu tekan Confirm Authorization.", "text/plain; charset=utf-8");
       await exchangeAuthorization({ code, shopId, mainAccountId });
       memo.clear();
       res.writeHead(302, { Location: "/?connected=1#toko" });
