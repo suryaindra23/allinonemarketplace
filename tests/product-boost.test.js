@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { createFileBoostWorkspace, createProductBoostService, BOOST_INTERVAL } from "../lib/product-boost.js";
+import { createFileBoostWorkspace, createProductBoostService, BOOST_INTERVAL, BOOST_BUFFER } from "../lib/product-boost.js";
 import { createProductClient } from "../lib/products.js";
 
 function fixture(t, overrides = {}) {
@@ -96,4 +96,26 @@ test("manual boost history is distinguished from scheduled execution",async(t)=>
   const f=fixture(t);await f.service.configure({shopId:"a",enabled:false,itemIds:[1]});
   const result=await f.service.run("a",true);assert.equal(result.trigger,"manual");
   assert.equal((await f.service.settings("a")).rule.history[0].trigger,"manual");
+});
+test("minute ticks never boost inside Shopee's 240 minute window when request latency varies", async (t) => {
+  const latencies = [30000,400,2500,300,45000,200];
+  const accepted = [];
+  const f = fixture(t,{boost: async (_shop,ids) => {
+    f.clock.at += latencies[accepted.length % latencies.length];
+    if (accepted.length && f.clock.at - accepted.at(-1) < 240*60000) throw new Error("do not bump same product under 240min");
+    accepted.push(f.clock.at);
+    return {success_list:{item_id_list:ids}};
+  }});
+  await f.service.configure({shopId:"a",enabled:true,itemIds:[1]});
+  const start = f.clock.at;
+  for (let minute=0; minute<=48*60; minute++) { f.clock.at = Math.max(f.clock.at,start+minute*60000); await f.service.runDue(); }
+  const { history } = (await f.service.settings("a")).rule;
+  assert.deepEqual(history.filter((item) => item.status !== "success"),[]);
+  assert.equal(accepted.length,12);
+});
+test("external cooldown is retried only after the safety buffer", async (t) => {
+  const f = fixture(t,{active: async () => [{id:9,seconds:100}]});
+  await f.service.configure({shopId:"a",enabled:true,itemIds:[1]});
+  await f.service.run("a");
+  assert.equal((await f.service.settings("a")).rule.nextRunAt,f.clock.at+100000+BOOST_BUFFER);
 });
