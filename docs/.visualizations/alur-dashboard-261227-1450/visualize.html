@@ -14,7 +14,7 @@
 <ul class="viz-meta">
 <li class="viz-pill">Sumber: README.md, server.js, lib/, public/</li>
 <li class="viz-pill">Dibuat: 2026-12-27</li>
-<li class="viz-pill">Dasar kode: main 27b2412 ditambah branch claude/website-improvements</li>
+<li class="viz-pill">Dasar kode: main 0412ffb ditambah branch claude/website-improvements</li>
 </ul>
 </header>
 <section class="viz-grid">
@@ -54,7 +54,7 @@
   Dikirim --> Menunggu: berhasil, tunggu jeda
   Dikirim --> Gagal: ditolak Shopee
   Gagal --> Menunggu: tunggu jeda penuh</div>
-<p>Jadwal disimpan sebelum Shopee dipanggil, jadi proses yang terputus tidak mengirim dua kali (<code>lib/product-boost.js</code>).</p></article>
+<p>Jadwal disimpan sebelum Shopee dipanggil, jadi proses yang terputus tidak mengirim dua kali. Jeda antar-kenaikan adalah 4 jam 2 menit, termasuk 2 menit jeda aman terhadap batas 240 menit Shopee (<code>lib/product-boost.js</code>).</p></article>
 <article class="viz-panel half"><h2>Fitur yang belum menjalankan aksi di Shopee</h2>
 <table class="viz-table"><thead><tr><th>Bagian</th><th>Keadaan sekarang</th></tr></thead><tbody>
 <tr><td>Affiliate AMS</td><td>Menyiapkan antrean. Tidak mengirim undangan.</td></tr>
@@ -64,8 +64,6 @@
 <tr><td>Unggah laporan</td><td>Hanya di dashboard lokal.</td></tr>
 </tbody></table></article>
 <article class="viz-panel half"><h2>Risiko yang perlu diketahui</h2>
-<div class="viz-callout warning"><strong>Jeda produk di main masih tepat 4 jam.</strong> Shopee bisa menolak proses yang tiba sesaat sebelum 240 menit. Pull request 1 menambah jeda aman 2 menit.</div>
-<p></p>
 <div class="viz-callout warning"><strong>Panduan Bantuan ditulis terpisah dari README.</strong> Saat perilaku aplikasi berubah, perbarui <code>public/help-search.js</code> juga.</div></article>
 </section>
 </main>

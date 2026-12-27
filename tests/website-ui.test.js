@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { addDays, comparePeriods, incompleteDays, sumRange } from "../public/sales-math.js";
 import { createHelpSearch, TOPICS } from "../public/help-search.js";
+import { BOOST_INTERVAL } from "../lib/product-boost.js";
 
 const day = (gmv) => ({ gmv, orders: 1, items: 1 });
 function shop(id, from, count, gmv, missing = []) {
@@ -49,4 +50,10 @@ test("help topics cite existing README sections and existing tabs", () => {
     assert.ok(new RegExp(`^#{1,2} ${topic.source.replace("README: ", "")}$`, "m").test(readme), topic.source);
     assert.ok(html.includes(`href="#${topic.tab}" data-tab=`), topic.tab);
   }
+});
+
+test("help states the boost interval the scheduler actually uses", () => {
+  const minutes = BOOST_INTERVAL / 60000;
+  const topic = TOPICS.find((item) => item.title.includes("menaikkan produk otomatis"));
+  assert.ok(topic.text.includes(`setiap ${Math.floor(minutes / 60)} jam ${minutes % 60} menit`));
 });
